@@ -1,0 +1,622 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useParams, useRouter } from "next/navigation";
+import { authClient } from "@/lib/auth-client";
+import { formatPrice } from "@/lib/format";
+
+const API_URL =
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+
+type CustomerOrder = {
+  _id?: string;
+  id?: string;
+  customerName?: string;
+  customerEmail?: string;
+  vendorName?: string;
+  itemName: string;
+  itemImage?: string;
+  quantity?: number;
+  unitPrice?: number | string;
+  totalPrice?: number | string;
+  deliveryAddress?: string;
+  deliveryDate?: string;
+  message?: string;
+  status?: string;
+  rejectionReason?: string;
+  createdAt?: string;
+  updatedAt?: string;
+  acceptedAt?: string;
+  rejectedAt?: string;
+  cancelledAt?: string;
+};
+
+type OrderResponse = {
+  success: boolean;
+  message?: string;
+  data?: CustomerOrder;
+};
+
+const STATUS_STYLES: Record<string, string> = {
+  pending:
+    "border-amber-400/30 bg-amber-400/10 text-amber-300",
+  accepted:
+    "border-green-400/30 bg-green-400/10 text-green-300",
+  rejected:
+    "border-red-400/30 bg-red-400/10 text-red-300",
+  cancelled:
+    "border-white/15 bg-white/5 text-stone-300",
+  unknown:
+    "border-white/15 bg-white/5 text-stone-300",
+};
+
+const STATUS_LABELS: Record<string, string> = {
+  pending: "Pending",
+  accepted: "Accepted",
+  rejected: "Rejected",
+  cancelled: "Cancelled",
+  unknown: "Status unavailable",
+};
+
+function formatDateOnly(value?: string) {
+  if (!value) {
+    return "Not available";
+  }
+
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+
+  if (match) {
+    const date = new Date(
+      Number(match[1]),
+      Number(match[2]) - 1,
+      Number(match[3])
+    );
+
+    return date.toLocaleDateString("en-BD", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
+  }
+
+  return "Not available";
+}
+
+function formatDateTime(value?: string) {
+  if (!value) {
+    return "Not available";
+  }
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return "Not available";
+  }
+
+  return date.toLocaleString("en-BD", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
+export default function OrderDetailsPage() {
+  const router = useRouter();
+  const params = useParams<{ id: string }>();
+  const id = typeof params?.id === "string" ? params.id : "";
+
+  const { data: session, isPending } = authClient.useSession();
+
+  const [order, setOrder] = useState<CustomerOrder | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
+
+  const [cancelling, setCancelling] = useState(false);
+  const [actionError, setActionError] = useState("");
+  const [success, setSuccess] = useState("");
+
+  const isCustomer = session?.user.role === "customer";
+
+  // Protect this page: only authenticated customers can access it.
+  useEffect(() => {
+    if (isPending) return;
+
+    if (!session) {
+      router.replace("/login");
+      return;
+    }
+
+    if (session.user.role !== "customer") {
+      router.replace("/dashboard");
+    }
+  }, [isPending, session, router]);
+
+  useEffect(() => {
+    if (isPending || !isCustomer || !id) return;
+
+    const controller = new AbortController();
+
+    const loadOrder = async () => {
+      try {
+        setLoading(true);
+        setError("");
+
+        const tokenResponse = await authClient.token();
+
+        if (tokenResponse.error || !tokenResponse.data?.token) {
+          throw new Error(
+            tokenResponse.error?.message ||
+              "Authentication token could not be retrieved."
+          );
+        }
+
+        const response = await fetch(
+          `${API_URL}/api/orders/${id}`,
+          {
+            headers: {
+              Authorization: `Bearer ${tokenResponse.data.token}`,
+            },
+            signal: controller.signal,
+          }
+        );
+
+        const result = (await response.json()) as OrderResponse;
+
+        if (!response.ok || !result.success || !result.data) {
+          throw new Error(
+            result.message || "Could not load this order."
+          );
+        }
+
+        setOrder(result.data);
+      } catch (error: unknown) {
+        if (error instanceof Error && error.name === "AbortError") {
+          return;
+        }
+
+        setError(
+          error instanceof Error
+            ? error.message
+            : "Something went wrong while loading this order."
+        );
+
+        setOrder(null);
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    loadOrder();
+
+    return () => controller.abort();
+  }, [isPending, isCustomer, id, reloadKey]);
+
+  const handleCancelOrder = async () => {
+    if (!id) return;
+
+    setCancelling(true);
+    setActionError("");
+    setSuccess("");
+
+    try {
+      const tokenResponse = await authClient.token();
+
+      if (tokenResponse.error || !tokenResponse.data?.token) {
+        throw new Error(
+          tokenResponse.error?.message ||
+            "Authentication token could not be retrieved."
+        );
+      }
+
+      const response = await fetch(
+        `${API_URL}/api/orders/${id}/cancel`,
+        {
+          method: "PATCH",
+          headers: {
+            Authorization: `Bearer ${tokenResponse.data.token}`,
+          },
+        }
+      );
+
+      const result = (await response.json()) as OrderResponse;
+
+      if (!response.ok || !result.success) {
+        throw new Error(
+          result.message || "Could not cancel this order."
+        );
+      }
+
+      setSuccess(result.message || "Order cancelled successfully.");
+
+      if (result.data) {
+        setOrder(result.data);
+      } else {
+        setReloadKey((key) => key + 1);
+      }
+    } catch (error: unknown) {
+      setActionError(
+        error instanceof Error
+          ? error.message
+          : "Something went wrong. Please try again."
+      );
+    } finally {
+      setCancelling(false);
+    }
+  };
+
+  const handleSignOut = async () => {
+    await authClient.signOut();
+    router.replace("/login");
+    router.refresh();
+  };
+
+  if (isPending || !isCustomer) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-[#15110e] text-white">
+        <p role="status" className="text-stone-400">
+          Loading order details...
+        </p>
+      </main>
+    );
+  }
+
+  const orderId = order?._id || order?.id || id;
+  const status = order?.status?.toLowerCase() || "unknown";
+  const statusStyle =
+    STATUS_STYLES[status] || STATUS_STYLES.unknown;
+  const statusLabel =
+    STATUS_LABELS[status] || STATUS_LABELS.unknown;
+  const isPendingOrder = status === "pending";
+
+  return (
+    <main className="min-h-screen bg-[#15110e] text-white">
+      {/* Header */}
+      <header className="border-b border-white/10 bg-[#1b1612]">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-5 sm:px-8">
+          <Link href="/" className="text-2xl font-black">
+            Pizza<span className="text-orange-500">Hub</span>
+            <span className="ml-2 text-sm font-medium text-stone-500">
+              Customer
+            </span>
+          </Link>
+
+          <div className="flex flex-wrap items-center gap-4">
+            <Link
+              href="/dashboard"
+              className="text-sm text-stone-300 transition hover:text-orange-400"
+            >
+              Dashboard
+            </Link>
+
+            <Link
+              href="/dashboard/orders"
+              className="text-sm text-stone-300 transition hover:text-orange-400"
+            >
+              My orders
+            </Link>
+
+            <Link
+              href="/menu"
+              className="text-sm text-stone-300 transition hover:text-orange-400"
+            >
+              Browse menu
+            </Link>
+
+            <button
+              onClick={handleSignOut}
+              className="rounded-full border border-white/15 px-4 py-2 text-sm font-semibold transition hover:border-orange-400 hover:text-orange-400"
+            >
+              Sign out
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <div className="mx-auto max-w-7xl px-5 py-12 sm:px-8 lg:py-16">
+        <Link
+          href="/dashboard/orders"
+          className="text-sm font-semibold text-stone-400 transition hover:text-orange-400"
+        >
+          ← Back to my orders
+        </Link>
+
+        {/* Loading */}
+        {loading && (
+          <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_360px]">
+            <div className="space-y-5">
+              <div className="h-6 w-32 animate-pulse rounded bg-white/[0.05]" />
+              <div className="h-10 w-2/3 animate-pulse rounded bg-white/[0.06]" />
+              <div className="h-64 animate-pulse rounded-2xl bg-white/[0.04]" />
+            </div>
+
+            <div className="h-72 animate-pulse rounded-2xl bg-white/[0.04]" />
+          </div>
+        )}
+
+        {/* Error */}
+        {!loading && error && (
+          <div
+            role="alert"
+            className="mt-8 rounded-2xl border border-red-400/20 bg-red-400/[0.08] px-6 py-12 text-center"
+          >
+            <div className="text-4xl">⚠️</div>
+
+            <h1 className="mt-4 text-2xl font-bold">
+              Order could not be loaded
+            </h1>
+
+            <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-red-300">
+              {error}
+            </p>
+
+            <div className="mt-6 flex flex-wrap justify-center gap-3">
+              <button
+                onClick={() => setReloadKey((key) => key + 1)}
+                className="rounded-full bg-orange-500 px-6 py-3 text-sm font-bold text-white transition hover:bg-orange-600"
+              >
+                Try again
+              </button>
+
+              <Link
+                href="/dashboard/orders"
+                className="rounded-full border border-white/15 px-6 py-3 text-sm font-bold transition hover:border-orange-400 hover:text-orange-400"
+              >
+                My orders
+              </Link>
+            </div>
+          </div>
+        )}
+
+        {/* Order */}
+        {!loading && !error && order && (
+          <>
+            <section className="mt-8">
+              <div className="flex flex-wrap items-center gap-3">
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold ${statusStyle}`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className="h-1.5 w-1.5 rounded-full bg-current"
+                  />
+                  {statusLabel}
+                </span>
+
+                <p className="text-xs font-semibold uppercase tracking-wider text-stone-500">
+                  Order #{String(orderId).slice(-6).toUpperCase()}
+                </p>
+              </div>
+
+              <h1 className="mt-3 text-3xl font-black sm:text-4xl">
+                {order.itemName}
+              </h1>
+
+              <p className="mt-2 text-sm text-stone-400">
+                {order.vendorName || "PizzaHub vendor"}
+              </p>
+            </section>
+
+            {success && (
+              <div
+                role="status"
+                className="mt-6 rounded-xl border border-green-400/20 bg-green-400/10 p-4 text-sm text-green-300"
+              >
+                {success}
+              </div>
+            )}
+
+            {actionError && (
+              <div
+                role="alert"
+                className="mt-6 rounded-xl border border-red-400/20 bg-red-400/10 p-4 text-sm text-red-300"
+              >
+                {actionError}
+              </div>
+            )}
+
+            <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_360px]">
+              <section className="space-y-8">
+                <div className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#211a15]">
+                  <div className="flex h-52 items-center justify-center overflow-hidden bg-[#332419]">
+                    {order.itemImage ? (
+                      <img
+                        src={order.itemImage}
+                        alt={order.itemName}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <span className="text-7xl">🍕</span>
+                    )}
+                  </div>
+
+                  <div className="p-6 sm:p-8">
+                    <h2 className="text-xl font-bold">Order summary</h2>
+
+                    <dl className="mt-5 space-y-3 border-t border-white/10 pt-5 text-sm">
+                      <div className="flex items-center justify-between gap-4">
+                        <dt className="text-stone-500">Item</dt>
+                        <dd className="text-right font-medium text-stone-200">
+                          {order.itemName}
+                        </dd>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-4">
+                        <dt className="text-stone-500">Vendor</dt>
+                        <dd className="text-right font-medium text-stone-200">
+                          {order.vendorName || "PizzaHub vendor"}
+                        </dd>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-4">
+                        <dt className="text-stone-500">Unit price</dt>
+                        <dd className="text-right font-medium text-stone-200">
+                          {formatPrice(order.unitPrice ?? 0)}
+                        </dd>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-4">
+                        <dt className="text-stone-500">Quantity</dt>
+                        <dd className="text-right font-medium text-stone-200">
+                          {order.quantity || 1}
+                        </dd>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-4 border-t border-white/10 pt-3">
+                        <dt className="font-semibold text-stone-300">
+                          Total
+                        </dt>
+                        <dd className="text-right text-xl font-black text-orange-400">
+                          {formatPrice(order.totalPrice ?? 0)}
+                        </dd>
+                      </div>
+                    </dl>
+                  </div>
+                </div>
+
+                <div className="rounded-2xl border border-white/[0.08] bg-[#211a15] p-6 sm:p-8">
+                  <h2 className="text-xl font-bold">Delivery details</h2>
+
+                  <dl className="mt-5 space-y-4 border-t border-white/10 pt-5 text-sm">
+                    <div>
+                      <dt className="text-stone-500">
+                        Delivery address
+                      </dt>
+                      <dd className="mt-1 leading-6 text-stone-200">
+                        {order.deliveryAddress || "Not available"}
+                      </dd>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-4">
+                      <dt className="text-stone-500">
+                        Preferred date
+                      </dt>
+                      <dd className="text-right font-medium text-stone-200">
+                        {formatDateOnly(order.deliveryDate)}
+                      </dd>
+                    </div>
+
+                    {order.message && (
+                      <div>
+                        <dt className="text-stone-500">Message</dt>
+                        <dd className="mt-1 leading-6 text-stone-200">
+                          {order.message}
+                        </dd>
+                      </div>
+                    )}
+                  </dl>
+                </div>
+              </section>
+
+              <aside className="space-y-6">
+                <div className="rounded-2xl border border-white/[0.08] bg-[#201a15] p-6">
+                  <h2 className="text-lg font-bold">Order status</h2>
+
+                  <span
+                    className={`mt-4 inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold ${statusStyle}`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="h-1.5 w-1.5 rounded-full bg-current"
+                    />
+                    {statusLabel}
+                  </span>
+
+                  <dl className="mt-5 space-y-3 border-t border-white/10 pt-4 text-xs">
+                    <div className="flex items-center justify-between gap-3">
+                      <dt className="text-stone-500">Placed</dt>
+                      <dd className="text-right text-stone-300">
+                        {formatDateTime(order.createdAt)}
+                      </dd>
+                    </div>
+
+                    {order.acceptedAt && (
+                      <div className="flex items-center justify-between gap-3">
+                        <dt className="text-stone-500">Accepted</dt>
+                        <dd className="text-right text-stone-300">
+                          {formatDateTime(order.acceptedAt)}
+                        </dd>
+                      </div>
+                    )}
+
+                    {order.rejectedAt && (
+                      <div className="flex items-center justify-between gap-3">
+                        <dt className="text-stone-500">Rejected</dt>
+                        <dd className="text-right text-stone-300">
+                          {formatDateTime(order.rejectedAt)}
+                        </dd>
+                      </div>
+                    )}
+
+                    {order.cancelledAt && (
+                      <div className="flex items-center justify-between gap-3">
+                        <dt className="text-stone-500">Cancelled</dt>
+                        <dd className="text-right text-stone-300">
+                          {formatDateTime(order.cancelledAt)}
+                        </dd>
+                      </div>
+                    )}
+                  </dl>
+
+                  {status === "rejected" && order.rejectionReason && (
+                    <div className="mt-5 rounded-xl border border-red-400/20 bg-red-400/10 p-4 text-sm">
+                      <p className="text-xs font-semibold uppercase tracking-wider text-red-300">
+                        Rejection reason
+                      </p>
+
+                      <p className="mt-2 leading-6 text-red-200/90">
+                        {order.rejectionReason}
+                      </p>
+                    </div>
+                  )}
+
+                  {isPendingOrder && (
+                    <button
+                      onClick={handleCancelOrder}
+                      disabled={cancelling}
+                      className="mt-6 w-full rounded-xl border border-red-400/30 px-5 py-3 text-sm font-bold text-red-300 transition hover:bg-red-500 hover:text-white disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {cancelling
+                        ? "Cancelling order..."
+                        : "Cancel order"}
+                    </button>
+                  )}
+                </div>
+
+                <div className="rounded-2xl border border-white/[0.08] bg-[#201a15] p-6">
+                  <h3 className="text-lg font-bold">Need something else?</h3>
+
+                  <p className="mt-2 text-sm leading-6 text-stone-400">
+                    Browse the menu for more pizzas or return to your
+                    order history.
+                  </p>
+
+                  <div className="mt-5 flex flex-col gap-3">
+                    <Link
+                      href="/menu"
+                      className="rounded-full bg-orange-500 px-5 py-2.5 text-center text-xs font-bold text-white transition hover:bg-orange-600"
+                    >
+                      Browse menu →
+                    </Link>
+
+                    <Link
+                      href="/dashboard/orders"
+                      className="rounded-full border border-white/15 px-5 py-2.5 text-center text-xs font-bold transition hover:border-orange-400 hover:text-orange-400"
+                    >
+                      My orders
+                    </Link>
+                  </div>
+                </div>
+              </aside>
+            </div>
+          </>
+        )}
+      </div>
+    </main>
+  );
+}

@@ -11,6 +11,15 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  async redirects() {
+    return [
+      {
+        source: "/vendor/subscription",
+        destination: "/dashboard/vendor/subscription",
+        permanent: false,
+      },
+    ];
+  },
 };
 
 export default nextConfig;
