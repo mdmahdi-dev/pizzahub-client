@@ -1,10 +1,17 @@
 
 "use client";
 
-import { useState, type FormEvent } from "react";
+import {
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
+import { getDashboardPath } from "@/lib/dashboard-route";
 
 type AuthMode = "login" | "register";
 
@@ -20,8 +27,47 @@ type ApiResponse = {
   };
 };
 
-export default function LoginPage() {
+async function verifyBackendSession() {
+  // Retrieve JWT for the Express backend.
+  const tokenResponse = await authClient.token();
+
+  if (tokenResponse.error || !tokenResponse.data?.token) {
+    throw new Error(
+      tokenResponse.error?.message ||
+        "Could not retrieve authentication token."
+    );
+  }
+
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL;
+
+  if (!apiUrl) {
+    throw new Error("Backend API URL is not configured.");
+  }
+
+  // Verify the JWT with Express.
+  const response = await fetch(`${apiUrl}/api/auth/me`, {
+    method: "GET",
+    headers: {
+      Authorization: `Bearer ${tokenResponse.data.token}`,
+    },
+  });
+
+  const result = (await response.json()) as ApiResponse;
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "Backend authentication failed.");
+  }
+
+  return result.data?.user?.role;
+}
+
+function LoginPageContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const oauthProvider = searchParams.get("oauth");
+  const oauthError = searchParams.get("error");
+  const oauthErrorDescription = searchParams.get("error_description");
+  const oauthHandled = useRef(false);
 
   const [mode, setMode] = useState<AuthMode>("login");
   const [name, setName] = useState("");
@@ -30,6 +76,46 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(
+    oauthProvider === "google" && !oauthError
+  );
+
+  useEffect(() => {
+    if (oauthProvider !== "google" || oauthHandled.current) {
+      return;
+    }
+
+    oauthHandled.current = true;
+
+    const completeGoogleSignIn = async () => {
+      setError("");
+
+      if (oauthError) {
+        setGoogleLoading(false);
+        setError(
+          oauthErrorDescription ||
+            "Google sign-in was cancelled or could not be completed. Please try again."
+        );
+        return;
+      }
+
+      setGoogleLoading(true);
+
+      try {
+        const role = await verifyBackendSession();
+        router.replace(getDashboardPath(role));
+      } catch (error: unknown) {
+        setError(
+          error instanceof Error
+            ? error.message
+            : "Google sign-in could not be verified. Please try again."
+        );
+        setGoogleLoading(false);
+      }
+    };
+
+    completeGoogleSignIn();
+  }, [oauthProvider, oauthError, oauthErrorDescription, router]);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -55,48 +141,10 @@ export default function LoginPage() {
         throw new Error(authResponse.error.message);
       }
 
-      // Retrieve JWT for the Express backend.
-      const tokenResponse = await authClient.token();
-
-      if (tokenResponse.error || !tokenResponse.data?.token) {
-        throw new Error(
-          tokenResponse.error?.message ||
-            "Could not retrieve authentication token."
-        );
-      }
-
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL;
-
-      if (!apiUrl) {
-        throw new Error("Backend API URL is not configured.");
-      }
-
-      // Verify the JWT with Express.
-      const response = await fetch(`${apiUrl}/api/auth/me`, {
-        method: "GET",
-        headers: {
-          Authorization: `Bearer ${tokenResponse.data.token}`,
-        },
-      });
-
-      const result = (await response.json()) as ApiResponse;
-
-      if (!response.ok || !result.success) {
-        throw new Error(
-          result.message || "Backend authentication failed."
-        );
-      }
+      const role = await verifyBackendSession();
 
       // Authentication successful. Navigate to dashboard.
-      const role = result.data?.user?.role;
-
-      router.push(
-        role === "vendor"
-          ? "/dashboard/vendor"
-          : role === "admin"
-            ? "/dashboard/admin/menu"
-            : "/dashboard"
-      );
+      router.push(getDashboardPath(role));
     } catch (error: unknown) {
       setError(
         error instanceof Error
@@ -105,6 +153,39 @@ export default function LoginPage() {
       );
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleGoogleSignIn = async () => {
+    setError("");
+    setGoogleLoading(true);
+
+    try {
+      const callbackUrl = new URL("/login", window.location.origin);
+      callbackUrl.searchParams.set("oauth", "google");
+
+      const errorCallbackUrl = new URL("/login", window.location.origin);
+      errorCallbackUrl.searchParams.set("oauth", "google");
+      errorCallbackUrl.searchParams.set("oauth_error", "1");
+
+      const result = await authClient.signIn.social({
+        provider: "google",
+        callbackURL: `${callbackUrl.pathname}${callbackUrl.search}`,
+        errorCallbackURL: `${errorCallbackUrl.pathname}${errorCallbackUrl.search}`,
+      });
+
+      if (result.error) {
+        throw new Error(
+          result.error.message || "Could not start Google sign-in."
+        );
+      }
+    } catch (error: unknown) {
+      setError(
+        error instanceof Error
+          ? error.message
+          : "Could not start Google sign-in. Please try again."
+      );
+      setGoogleLoading(false);
     }
   };
 
@@ -273,7 +354,7 @@ export default function LoginPage() {
 
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || googleLoading}
               className="w-full rounded-lg bg-orange-500 px-4 py-3 font-semibold text-white transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {loading
@@ -283,6 +364,48 @@ export default function LoginPage() {
                   : "Create account"}
             </button>
           </form>
+
+          <div className="my-6 flex items-center gap-3" aria-hidden="true">
+            <span className="h-px flex-1 bg-white/10" />
+            <span className="text-xs font-medium uppercase tracking-wider text-stone-500">
+              or
+            </span>
+            <span className="h-px flex-1 bg-white/10" />
+          </div>
+
+          <button
+            type="button"
+            onClick={handleGoogleSignIn}
+            disabled={loading || googleLoading}
+            className="flex w-full items-center justify-center gap-3 rounded-lg border border-white/15 bg-[#11100e] px-4 py-3 font-semibold text-white transition hover:border-orange-500/60 hover:bg-[#15110e] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 48 48"
+              width="20"
+              height="20"
+              aria-hidden="true"
+            >
+              <path
+                fill="#FFC107"
+                d="M43.611 20.083H42V20H24v8h11.303C33.654 32.657 29.223 36 24 36c-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"
+              />
+              <path
+                fill="#FF3D00"
+                d="m6.306 14.691 6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z"
+              />
+              <path
+                fill="#4CAF50"
+                d="M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238A11.91 11.91 0 0 1 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z"
+              />
+              <path
+                fill="#1976D2"
+                d="M43.611 20.083H42V20H24v8h11.303a12.04 12.04 0 0 1-4.087 5.571l.003-.002 6.19 5.238C36.971 39.205 44 34 44 24c0-1.341-.138-2.65-.389-3.917z"
+              />
+            </svg>
+
+            {googleLoading ? "Connecting to Google..." : "Continue with Google"}
+          </button>
 
           <p className="mt-7 text-center text-sm text-stone-400">
             {mode === "login"
@@ -304,5 +427,23 @@ export default function LoginPage() {
         </div>
       </div>
     </main>
+  );
+}
+
+function LoginPageFallback() {
+  return (
+    <main className="flex min-h-screen items-center justify-center bg-[#11100e] px-4 py-12 text-white">
+      <p role="status" className="text-sm text-stone-400">
+        Loading sign in...
+      </p>
+    </main>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<LoginPageFallback />}>
+      <LoginPageContent />
+    </Suspense>
   );
 }

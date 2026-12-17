@@ -37,6 +37,7 @@ The frontend is a fully client-rendered application experience on top of Next.js
 - **Public menu browsing** with search, category, location, and price sorting.
 - **Menu item detail and ordering page** with role-aware ordering controls.
 - **Email/password authentication** using Better Auth with registration and sign-in on one page.
+- **Google OAuth sign-in** using Better Auth's Google social provider, with JWT verification through the backend and role-based redirects.
 - **Forgot password and reset password flow** using Better Auth and Resend email delivery.
 - **JWT-authenticated API requests** using `authClient.token()` and `Authorization: Bearer <token>`.
 - **Customer dashboard** with order history, order detail, and pending-order cancellation.
@@ -51,7 +52,7 @@ The frontend is a fully client-rendered application experience on top of Next.js
 | Layer | Responsibility |
 | --- | --- |
 | Next.js frontend | Pages, client-side role guards, API calls, Better Auth route handler |
-| Better Auth | Email/password accounts, sessions, password reset tokens, JWT issuance |
+| Better Auth | Email/password and Google OAuth accounts, sessions, password reset tokens, JWT issuance |
 | MongoDB (`pizzahub`) | Better Auth collections plus shared application collections |
 | Express API (`../pizzahub-server`) | Menu, orders, vendor operations, admin operations, Stripe subscriptions |
 | Resend | Password reset email delivery |
@@ -127,6 +128,8 @@ Use descriptive placeholders below; never copy real secrets into documentation o
 | `BETTER_AUTH_SECRET` | Server-side | Yes | High-entropy secret used by Better Auth | `<long-random-secret>` |
 | `MONGODB_URI` | Server-side | Yes | MongoDB connection string used by Better Auth | `mongodb+srv://<user>:<password>@<cluster>/...` |
 | `DB_NAME` | Server-side | No | MongoDB database name; defaults to `pizzahub` | `pizzahub` |
+| `GOOGLE_CLIENT_ID` | Server-side | Yes for Google sign-in | Google OAuth 2.0 Web application client ID | `<google-client-id>.apps.googleusercontent.com` |
+| `GOOGLE_CLIENT_SECRET` | Server-side | Yes for Google sign-in | Google OAuth 2.0 Web application client secret | `<google-client-secret>` |
 | `RESEND_API_KEY` | Server-side | Yes for reset emails | Resend API key used by the password reset callback | `<resend-api-key>` |
 | `RESEND_FROM_EMAIL` | Server-side | No | Verified sender address for reset emails; code falls back to `PizzaHub <onboarding@resend.dev>` if unset | `PizzaHub <noreply@example.com>` |
 | `USE_CUSTOM_DNS` | Server-side (Node runtime) | No | When `"true"`, `src/instrumentation.ts` sets DNS servers to `1.1.1.1` and `8.8.8.8` for the Node.js runtime | `true` |
@@ -135,6 +138,7 @@ Notes:
 
 - `NEXT_PUBLIC_API_URL` is visible in the browser and is resolved at build time. Never put secrets in a `NEXT_PUBLIC_` variable.
 - `BETTER_AUTH_URL` should match the origin users open in the browser (for example `http://localhost:3000` locally). It must also be the same value used by the backend so JWTs pass issuer/audience verification.
+- Google OAuth is enabled only when both `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set. If either is missing, email/password authentication continues to work and the Google provider is not registered.
 - If `RESEND_API_KEY` is missing, password reset requests still return a generic response, but the reset email is skipped and an error is logged server-side.
 
 ### Companion Backend Variables (`../pizzahub-server`)
@@ -203,9 +207,27 @@ After a successful login or registration, the page:
 | Method | Status | Details |
 | --- | --- | --- |
 | Email/password | **Implemented** | Better Auth `emailAndPassword.enabled: true` with registration, login, password visibility toggle, and password reset |
-| Google OAuth | **Not configured** | The current source contains no `socialProviders.google` configuration in `src/lib/auth.ts`, no Google OAuth environment variables, and no Google button or `authClient.signIn.social()` call in the UI |
+| Google OAuth | **Implemented** | Better Auth `socialProviders.google` using `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`; **Continue with Google** button on `/login` calling `authClient.signIn.social()` |
 
-Google sign-in should not be documented or expected as available until the OAuth provider configuration and UI are added.
+Google sign-in behavior:
+
+- The provider is configured in `src/lib/auth.ts` from the `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` environment variables only.
+- New Google users are created in the MongoDB `users` collection with the default `customer` role. Role and other privileged fields remain `input: false`, so public users cannot choose their own role.
+- Google account linking is configured with `trustedProviders: ["google"]` and `requireLocalEmailVerified: false`. When the Google email matches an existing user document, the Google account is linked to that existing user instead of creating a duplicate; the user's existing role is preserved.
+- After Google returns to `/login?oauth=google`, the page retrieves the Better Auth JWT with `authClient.token()`, verifies it through the Express `GET /api/auth/me` endpoint, and redirects using the verified backend role.
+- Loading states are shown while connecting to Google and verifying the session. Cancelled or failed OAuth attempts are redirected to an error callback URL and shown as an inline alert on `/login`.
+- Existing email/password registration, login, password visibility, and password recovery flows are unchanged.
+
+#### Required Google Cloud Console Configuration
+
+Create an **OAuth 2.0 Client ID** of type **Web application** in the Google Cloud Console and configure:
+
+| Setting | Local value | Production value |
+| --- | --- | --- |
+| Authorized JavaScript origins | `http://localhost:3000` | `https://<your-frontend-domain>` |
+| Authorized redirect URIs | `http://localhost:3000/api/auth/callback/google` | `https://<your-frontend-domain>/api/auth/callback/google` |
+
+The redirect URI is `${BETTER_AUTH_URL}/api/auth/callback/google`. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` from that OAuth client in `.env.local` locally and in the Vercel project environment variables for deployments. Ensure `BETTER_AUTH_URL` matches the exact origin registered in Google Cloud Console.
 
 ### Session and Role Redirects
 
@@ -563,7 +585,7 @@ Testing notes:
   npm test
   ```
 
-- Manual verification should cover: registration/login/logout, forgot/reset password email delivery, public menu filters, customer order placement and cancellation, vendor menu CRUD and order actions, admin approval/user/transaction pages, and Stripe checkout/webhook upgrades where configured.
+- Manual verification should cover: registration/login/logout, Google sign-in and role redirect, forgot/reset password email delivery, public menu filters, customer order placement and cancellation, vendor menu CRUD and order actions, admin approval/user/transaction pages, and Stripe checkout/webhook upgrades where configured.
 
 ## Deploying to Vercel
 
@@ -581,6 +603,7 @@ The frontend is a standard Next.js app and can be deployed to Vercel. The Expres
    - `BETTER_AUTH_SECRET`
    - `MONGODB_URI`
    - `DB_NAME` (optional, default `pizzahub`)
+   - `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` (for Google sign-in; register the Vercel callback URL in Google Cloud Console)
    - `RESEND_API_KEY`
    - `RESEND_FROM_EMAIL` (verified sender in Resend)
    - `USE_CUSTOM_DNS` (optional)

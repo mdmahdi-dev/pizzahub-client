@@ -16,6 +16,19 @@ const resendFromEmail =
   process.env.RESEND_FROM_EMAIL ||
   "PizzaHub <onboarding@resend.dev>";
 
+const googleClientId = process.env.GOOGLE_CLIENT_ID;
+const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET;
+
+const socialProviders =
+  googleClientId && googleClientSecret
+    ? {
+        google: {
+          clientId: googleClientId,
+          clientSecret: googleClientSecret,
+        },
+      }
+    : {};
+
 if (!mongoUri) {
   throw new Error("MONGODB_URI is missing.");
 }
@@ -54,6 +67,8 @@ export const auth = betterAuth({
   database: mongodbAdapter(database, {
     client: mongoClient,
   }),
+
+  socialProviders,
 
   emailAndPassword: {
     enabled: true,
@@ -172,6 +187,16 @@ export const auth = betterAuth({
 
   account: {
     modelName: "accounts",
+
+    // Link Google sign-ins to an existing user document with the same
+    // verified email instead of creating a duplicate account.
+    // Email/password sign-ups are not email-verified locally, so allow
+    // linking only for the trusted Google provider.
+    accountLinking: {
+      enabled: true,
+      trustedProviders: ["google"],
+      requireLocalEmailVerified: false,
+    },
   },
 
   verification: {
