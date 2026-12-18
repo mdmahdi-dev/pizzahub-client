@@ -188,14 +188,12 @@ export const auth = betterAuth({
   account: {
     modelName: "accounts",
 
-    // Link Google sign-ins to an existing user document with the same
-    // verified email instead of creating a duplicate account.
-    // Email/password sign-ups are not email-verified locally, so allow
-    // linking only for the trusted Google provider.
+    // Allow explicit linking of authenticated accounts, but never
+    // implicitly link an OAuth sign-in to an existing user by email.
+    // New Google-only users are still registered normally.
     accountLinking: {
       enabled: true,
-      trustedProviders: ["google"],
-      requireLocalEmailVerified: false,
+      disableImplicitLinking: true,
     },
   },
 

@@ -12,9 +12,7 @@ import {
   formatSubscriptionStatus,
   type VendorSubscription,
 } from "@/lib/vendor-subscription";
-
-const API_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+import { API_URL } from "@/lib/api-config";
 
 type CheckoutResponse = {
   success: boolean;

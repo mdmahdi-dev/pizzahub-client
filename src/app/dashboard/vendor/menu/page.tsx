@@ -10,9 +10,7 @@ import {
   formatSubscriptionDate,
   type VendorSubscription,
 } from "@/lib/vendor-subscription";
-
-const API_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+import { API_URL } from "@/lib/api-config";
 
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
 

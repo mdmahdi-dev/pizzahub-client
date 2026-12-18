@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import AccountNavLink from "@/components/AccountNavLink";
+import { API_URL } from "@/lib/api-config";
 
 type MenuItem = {
   _id?: string;
@@ -27,9 +28,6 @@ type CategoryResponse = {
   success: boolean;
   data: string[];
 };
-
-const API_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
 const categoryIcons: Record<string, string> = {
   classic: "🍕",

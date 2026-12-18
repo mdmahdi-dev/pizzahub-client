@@ -13,19 +13,20 @@ The frontend talks to a companion Express 5 + MongoDB backend (`../pizzahub-serv
 3. [Installation and Local Development](#installation-and-local-development)
 4. [Environment Variables](#environment-variables)
 5. [Authentication with Better Auth](#authentication-with-better-auth)
-6. [Password Recovery with Resend](#password-recovery-with-resend)
-7. [Role-Based Dashboards](#role-based-dashboards)
-8. [Menu Browsing, Searching, Filtering and Sorting](#menu-browsing-searching-filtering-and-sorting)
-9. [Customer Order Workflow](#customer-order-workflow)
-10. [Vendor Menu and Order Management](#vendor-menu-and-order-management)
-11. [Free and Premium Subscription Features](#free-and-premium-subscription-features)
-12. [Admin Functionality](#admin-functionality)
-13. [Stripe Integration Overview](#stripe-integration-overview)
-14. [Application Routes](#application-routes)
-15. [Backend API Connection and JWT Flow](#backend-api-connection-and-jwt-flow)
-16. [Build, Lint and Testing](#build-lint-and-testing)
-17. [Deploying to Vercel](#deploying-to-vercel)
-18. [Project Folder Structure](#project-folder-structure)
+6. [Security Headers](#security-headers)
+7. [Password Recovery with Resend](#password-recovery-with-resend)
+8. [Role-Based Dashboards](#role-based-dashboards)
+9. [Menu Browsing, Searching, Filtering and Sorting](#menu-browsing-searching-filtering-and-sorting)
+10. [Customer Order Workflow](#customer-order-workflow)
+11. [Vendor Menu and Order Management](#vendor-menu-and-order-management)
+12. [Free and Premium Subscription Features](#free-and-premium-subscription-features)
+13. [Admin Functionality](#admin-functionality)
+14. [Stripe Integration Overview](#stripe-integration-overview)
+15. [Application Routes](#application-routes)
+16. [Backend API Connection and JWT Flow](#backend-api-connection-and-jwt-flow)
+17. [Build, Lint and Testing](#build-lint-and-testing)
+18. [Deploying to Vercel](#deploying-to-vercel)
+19. [Project Folder Structure](#project-folder-structure)
 
 ## Project Overview
 
@@ -81,7 +82,7 @@ The frontend is a fully client-rendered application experience on top of Next.js
 - Node.js `20` or newer (Next.js 16 requires Node.js 20.9+).
 - npm.
 - A MongoDB deployment (local MongoDB or MongoDB Atlas).
-- The companion PizzaHub backend running (defaults to `http://localhost:5000`).
+- The companion PizzaHub backend running (for local development, set `NEXT_PUBLIC_API_URL` to your backend URL, such as `http://localhost:5000`).
 - A Resend account and verified sender/domain if password reset emails are needed locally.
 - Stripe configuration on the backend if testing vendor Premium checkout.
 
@@ -93,7 +94,7 @@ The frontend is a fully client-rendered application experience on top of Next.js
    npm install
    ```
 
-2. Create a local `.env.local` file in this directory and fill in your own values using the [Environment Variables](#environment-variables) reference. `.env*` files are git-ignored and must stay out of version control.
+2. Create a local `.env.local` file in this directory and fill in your own values using the [Environment Variables](#environment-variables) reference, including the required `NEXT_PUBLIC_API_URL` (for example `NEXT_PUBLIC_API_URL=http://localhost:5000`). `.env*` files are git-ignored and must stay out of version control.
 
 3. Start the companion backend in a separate terminal:
 
@@ -103,7 +104,7 @@ The frontend is a fully client-rendered application experience on top of Next.js
    npm run dev
    ```
 
-   The backend runs on `http://localhost:5000` by default.
+   The backend runs on `http://localhost:5000` by default. The frontend does not assume this URL; set `NEXT_PUBLIC_API_URL` explicitly in `.env.local`.
 
 4. Start the frontend development server:
 
@@ -113,7 +114,7 @@ The frontend is a fully client-rendered application experience on top of Next.js
 
 5. Open [http://localhost:3000](http://localhost:3000).
 
-If `NEXT_PUBLIC_API_URL` is not set, the frontend falls back to `http://localhost:5000` for API calls.
+`NEXT_PUBLIC_API_URL` is required. The frontend does not fall back to `localhost`; if the variable is missing or invalid, the centralized API configuration helper throws a clear error instead of silently calling a default backend URL.
 
 ## Environment Variables
 
@@ -123,7 +124,7 @@ Use descriptive placeholders below; never copy real secrets into documentation o
 
 | Variable | Scope | Required | Purpose | Safe placeholder |
 | --- | --- | --- | --- | --- |
-| `NEXT_PUBLIC_API_URL` | Browser (inlined at build time) | Yes | Base URL of the Express backend API | `http://localhost:5000` or `https://api.example.com` |
+| `NEXT_PUBLIC_API_URL` | Browser (inlined at build time) | Yes | Absolute base URL of the Express backend API; read through `src/lib/api-config.ts`, validated, and normalized without trailing slashes | `http://localhost:5000` or `https://api.example.com` |
 | `BETTER_AUTH_URL` | Server-side | Yes | Public origin of this Next.js app; used as Better Auth `baseURL`, redirect/origin checks, JWT issuer/audience, and the JWKS URL used by the backend | `http://localhost:3000` or `https://app.example.com` |
 | `BETTER_AUTH_SECRET` | Server-side | Yes | High-entropy secret used by Better Auth | `<long-random-secret>` |
 | `MONGODB_URI` | Server-side | Yes | MongoDB connection string used by Better Auth | `mongodb+srv://<user>:<password>@<cluster>/...` |
@@ -137,6 +138,7 @@ Use descriptive placeholders below; never copy real secrets into documentation o
 Notes:
 
 - `NEXT_PUBLIC_API_URL` is visible in the browser and is resolved at build time. Never put secrets in a `NEXT_PUBLIC_` variable.
+- `NEXT_PUBLIC_API_URL` is required in every environment, including local development and production builds. `src/lib/api-config.ts` validates that it is an absolute `http`/`https` URL, removes trailing slashes, and throws a descriptive error when it is missing or invalid. All frontend requests to the Express API use this shared helper.
 - `BETTER_AUTH_URL` should match the origin users open in the browser (for example `http://localhost:3000` locally). It must also be the same value used by the backend so JWTs pass issuer/audience verification.
 - Google OAuth is enabled only when both `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set. If either is missing, email/password authentication continues to work and the Google provider is not registered.
 - If `RESEND_API_KEY` is missing, password reset requests still return a generic response, but the reset email is skipped and an error is logged server-side.
@@ -213,7 +215,7 @@ Google sign-in behavior:
 
 - The provider is configured in `src/lib/auth.ts` from the `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` environment variables only.
 - New Google users are created in the MongoDB `users` collection with the default `customer` role. Role and other privileged fields remain `input: false`, so public users cannot choose their own role.
-- Google account linking is configured with `trustedProviders: ["google"]` and `requireLocalEmailVerified: false`. When the Google email matches an existing user document, the Google account is linked to that existing user instead of creating a duplicate; the user's existing role is preserved.
+- Google account linking is configured with `accountLinking: { enabled: true, disableImplicitLinking: true }`. Implicit linking is disabled, so an OAuth sign-in is never automatically linked to an existing user document by matching email; linking is only possible through an explicit authenticated linking flow. Already-linked Customer, Vendor, and Admin accounts continue to sign in with Google and keep their existing role, while new Google-only users are registered normally as `customer` accounts.
 - After Google returns to `/login?oauth=google`, the page retrieves the Better Auth JWT with `authClient.token()`, verifies it through the Express `GET /api/auth/me` endpoint, and redirects using the verified backend role.
 - Loading states are shown while connecting to Google and verifying the session. Cancelled or failed OAuth attempts are redirected to an error callback URL and shown as an inline alert on `/login`.
 - Existing email/password registration, login, password visibility, and password recovery flows are unchanged.
@@ -241,6 +243,30 @@ The helper `getDashboardPath()` in `src/lib/dashboard-route.ts` maps roles to da
 | Any other/missing role | `/dashboard` |
 
 `AccountNavLink` (`src/components/AccountNavLink.tsx`) checks `authClient.useSession()` and renders either **Sign in** (`/login`) or **Dashboard** for the signed-in user's role. Protected dashboard pages also guard access on the client: unauthenticated users are sent to `/login`, and users with the wrong role are sent to `/dashboard`. The backend independently enforces roles and account block status on every protected API request.
+
+## Security Headers
+
+HTTP response headers are configured globally in `next.config.ts` (all paths):
+
+| Header | Value | Purpose |
+| --- | --- | --- |
+| `X-Content-Type-Options` | `nosniff` | Prevents MIME-type sniffing |
+| `X-Frame-Options` | `DENY` | Blocks framing of the application |
+| `Referrer-Policy` | `strict-origin-when-cross-origin` | Limits referrer details sent cross-origin |
+| `Permissions-Policy` | `camera=(), microphone=(), geolocation=(), payment=(), usb=(), magnetometer=(), gyroscope=(), accelerometer=(), browsing-topics=()` | Disables unused browser capabilities |
+| `Content-Security-Policy` | See below | Restricts script, style, image, connection, frame, and object sources |
+| `Strict-Transport-Security` | `max-age=63072000; includeSubDomains` | Production only (`NODE_ENV=production`); enforces HTTPS |
+
+The Content Security Policy permits the sources required by the current application:
+
+- `default-src 'self'`, `base-uri 'self'`, `form-action 'self'`, `object-src 'none'`, `frame-src 'none'`, and `frame-ancestors 'none'`.
+- `script-src 'self' 'unsafe-inline'` in production (with `'unsafe-eval'` added in development for React debugging) because Next.js injects inline bootstrap scripts and the app currently uses static rendering without per-request nonces.
+- `style-src 'self' 'unsafe-inline'` for Next.js/Tailwind styles and the homepage's inline pizza illustration styles.
+- `img-src 'self' data: blob: https:` for menu images hosted on ImgBB and other HTTPS image URLs.
+- `connect-src 'self'` plus the configured `NEXT_PUBLIC_API_URL` origin so the frontend can call the Express backend directly; development adds `ws:`/`wss:` for Next.js hot reload.
+- Google OAuth and Stripe Checkout are top-level browser navigations/redirects, so they are not blocked by CSP fetch or frame rules.
+
+CSP limitation: a strict nonce-based CSP without `'unsafe-inline'` for scripts requires dynamic rendering through a Next.js proxy/request nonce, which would disable the current static prerendering and require reworking inline styles. The current policy is the Next.js-documented static-compatible baseline and should be tightened with nonces if the app later moves to dynamic rendering.
 
 ## Password Recovery with Resend
 
@@ -520,7 +546,7 @@ Role-specific pages redirect unauthenticated users to `/login` and authenticated
 
 ## Backend API Connection and JWT Flow
 
-The frontend connects to the Express API using `NEXT_PUBLIC_API_URL` (falling back to `http://localhost:5000`). Responses use a consistent JSON shape such as `{ success, message?, data?, results?, pagination? }`, and pages display loading, error, and empty states rather than mock data.
+The frontend connects to the Express API using the centralized `src/lib/api-config.ts` helper, which reads the required `NEXT_PUBLIC_API_URL`, validates it as an absolute `http`/`https` URL, and strips trailing slashes. There is no localhost fallback; a missing or invalid variable fails clearly. Responses use a consistent JSON shape such as `{ success, message?, data?, results?, pagination? }`, and pages display loading, error, and empty states rather than mock data.
 
 ### JWT Flow
 
@@ -598,7 +624,7 @@ The frontend is a standard Next.js app and can be deployed to Vercel. The Expres
    - Build command: `npm run build`
    - Output: Next.js default
 4. Add environment variables in **Project Settings → Environment Variables** for Production and Preview as needed:
-   - `NEXT_PUBLIC_API_URL` (public backend HTTPS URL, no trailing slash needed)
+   - `NEXT_PUBLIC_API_URL` (required public backend HTTPS URL; trailing slashes are normalized)
    - `BETTER_AUTH_URL` (the deployed frontend origin, for example `https://app.example.com`)
    - `BETTER_AUTH_SECRET`
    - `MONGODB_URI`
@@ -670,6 +696,7 @@ pizzahub-client/
 │   │   └── AccountNavLink.tsx           # Session-aware Sign in / Dashboard link
 │   ├── instrumentation.ts               # Optional custom DNS for Node runtime
 │   └── lib/
+│       ├── api-config.ts                # Centralized NEXT_PUBLIC_API_URL configuration
 │       ├── auth.ts                      # Better Auth server configuration
 │       ├── auth-client.ts               # Better Auth React client
 │       ├── dashboard-route.ts           # Role-to-dashboard path mapping
@@ -677,7 +704,7 @@ pizzahub-client/
 │       └── vendor-subscription.ts       # Vendor subscription API + formatters
 ├── AGENTS.md                            # Project/agent notes
 ├── eslint.config.mjs                    # ESLint configuration
-├── next.config.ts                       # Next config, Turbopack CSS, redirects
+├── next.config.ts                       # Next config, security headers, Turbopack CSS, redirects
 ├── package.json
 ├── package-lock.json
 ├── tsconfig.json

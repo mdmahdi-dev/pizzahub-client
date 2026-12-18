@@ -12,6 +12,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import { getDashboardPath } from "@/lib/dashboard-route";
+import { API_URL } from "@/lib/api-config";
 
 type AuthMode = "login" | "register";
 
@@ -38,14 +39,8 @@ async function verifyBackendSession() {
     );
   }
 
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL;
-
-  if (!apiUrl) {
-    throw new Error("Backend API URL is not configured.");
-  }
-
   // Verify the JWT with Express.
-  const response = await fetch(`${apiUrl}/api/auth/me`, {
+  const response = await fetch(`${API_URL}/api/auth/me`, {
     method: "GET",
     headers: {
       Authorization: `Bearer ${tokenResponse.data.token}`,

@@ -5,6 +5,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import AccountNavLink from "@/components/AccountNavLink";
 import { formatPrice } from "@/lib/format";
+import { API_URL } from "@/lib/api-config";
 
 type MenuItem = {
   _id?: string;
@@ -36,9 +37,6 @@ type Filters = {
   location: string;
   sort: string;
 };
-
-const API_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
 const initialFilters: Filters = {
   search: "",
