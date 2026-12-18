@@ -9,7 +9,13 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { motion } from "motion/react";
 import { authClient } from "@/lib/auth-client";
+import {
+  EASE_OUT,
+  fadeUpVariants,
+  staggerContainerVariants,
+} from "@/lib/motion";
 import {
   fetchVendorSubscription,
   formatSubscriptionDate,
@@ -193,7 +199,15 @@ export default function VendorDashboardPage() {
   if (isPending || !session || !isVendor) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-[#15110e] text-white">
-        <p className="text-stone-400">Loading vendor dashboard...</p>
+        <motion.p
+          role="status"
+          className="text-stone-400"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.3 }}
+        >
+          Loading vendor dashboard...
+        </motion.p>
       </main>
     );
   }
@@ -201,7 +215,12 @@ export default function VendorDashboardPage() {
   return (
     <main className="min-h-screen bg-[#15110e] text-white">
       {/* Header */}
-      <header className="border-b border-white/10 bg-[#1b1612]">
+      <motion.header
+        className="border-b border-white/10 bg-[#1b1612]"
+        initial={{ opacity: 0, y: -12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, ease: EASE_OUT }}
+      >
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-5 sm:px-8">
           <Link href="/" className="text-2xl font-black">
             Pizza<span className="text-orange-500">Hub</span>
@@ -255,11 +274,16 @@ export default function VendorDashboardPage() {
             </button>
           </div>
         </div>
-      </header>
+      </motion.header>
 
-      <div className="mx-auto max-w-7xl px-5 py-12 sm:px-8 lg:py-16">
+      <motion.div
+        className="mx-auto max-w-7xl px-5 py-12 sm:px-8 lg:py-16"
+        initial="hidden"
+        animate="visible"
+        variants={staggerContainerVariants}
+      >
         {/* Welcome */}
-        <section>
+        <motion.section variants={fadeUpVariants}>
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-orange-400">
             Vendor workspace
           </p>
@@ -275,10 +299,13 @@ export default function VendorDashboardPage() {
           <p className="mt-1 text-sm text-stone-500">
             {session.user.businessName || "Your PizzaHub business"}
           </p>
-        </section>
+        </motion.section>
 
         {/* Plan information */}
-        <section className="mt-9 flex flex-col justify-between gap-5 rounded-2xl border border-orange-400/20 bg-orange-400/[0.07] p-6 sm:flex-row sm:items-center">
+        <motion.section
+          variants={fadeUpVariants}
+          className="mt-9 flex flex-col justify-between gap-5 rounded-2xl border border-orange-400/20 bg-orange-400/[0.07] p-6 sm:flex-row sm:items-center"
+        >
           <div>
             <p className="text-xs font-bold uppercase tracking-wider text-orange-400">
               Current subscription
@@ -380,10 +407,13 @@ export default function VendorDashboardPage() {
               {session.user.role}
             </p>
           </div>
-        </section>
+        </motion.section>
 
         {/* Create menu item */}
-        <section className="mt-12 grid gap-8 lg:grid-cols-[1fr_340px]">
+        <motion.section
+          variants={fadeUpVariants}
+          className="mt-12 grid gap-8 lg:grid-cols-[1fr_340px]"
+        >
           <div className="rounded-2xl border border-white/10 bg-[#1e1915] p-6 sm:p-8">
             <div className="mb-8">
               <p className="text-xs font-bold uppercase tracking-wider text-orange-400">
@@ -584,26 +614,47 @@ export default function VendorDashboardPage() {
           </div>
 
           {/* Side information */}
-          <aside className="space-y-6">
-            <div className="rounded-2xl border border-white/10 bg-[#1e1915] p-6">
+          <motion.aside
+            className="space-y-6"
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true, amount: 0.15 }}
+            variants={staggerContainerVariants}
+          >
+            <motion.div
+              variants={fadeUpVariants}
+              whileHover={{ y: -4 }}
+              transition={{ duration: 0.2, ease: EASE_OUT }}
+              className="rounded-2xl border border-white/10 bg-[#1e1915] p-6"
+            >
               <div className="text-3xl">📸</div>
               <h3 className="mt-4 text-lg font-bold">Quality images matter</h3>
               <p className="mt-2 text-sm leading-7 text-stone-400">
                 Upload clear, attractive photos that show your pizza
                 and help customers discover your menu.
               </p>
-            </div>
+            </motion.div>
 
-            <div className="rounded-2xl border border-white/10 bg-[#1e1915] p-6">
+            <motion.div
+              variants={fadeUpVariants}
+              whileHover={{ y: -4 }}
+              transition={{ duration: 0.2, ease: EASE_OUT }}
+              className="rounded-2xl border border-white/10 bg-[#1e1915] p-6"
+            >
               <div className="text-3xl">🛡️</div>
               <h3 className="mt-4 text-lg font-bold">Admin review</h3>
               <p className="mt-2 text-sm leading-7 text-stone-400">
                 New menu items are submitted with pending status.
                 They become visible to customers after approval.
               </p>
-            </div>
+            </motion.div>
 
-            <div className="rounded-2xl border border-white/10 bg-[#1e1915] p-6">
+            <motion.div
+              variants={fadeUpVariants}
+              whileHover={{ y: -4 }}
+              transition={{ duration: 0.2, ease: EASE_OUT }}
+              className="rounded-2xl border border-white/10 bg-[#1e1915] p-6"
+            >
               <div className="text-3xl">⭐</div>
               <h3 className="mt-4 text-lg font-bold">
                 {subscription?.isPremium
@@ -620,14 +671,14 @@ export default function VendorDashboardPage() {
 
               <Link
                 href="/dashboard/vendor/subscription"
-                className="mt-3 inline-flex text-sm font-bold text-orange-400 transition hover:text-orange-300"
+                className="mt-3 inline-flex text-sm font-bold text-orange-400 transition-colors hover:text-orange-300"
               >
                 View subscription →
               </Link>
-            </div>
-          </aside>
-        </section>
-      </div>
+            </motion.div>
+          </motion.aside>
+        </motion.section>
+      </motion.div>
     </main>
   );
 }

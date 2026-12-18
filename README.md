@@ -24,9 +24,10 @@ The frontend talks to a companion Express 5 + MongoDB backend (`../pizzahub-serv
 14. [Stripe Integration Overview](#stripe-integration-overview)
 15. [Application Routes](#application-routes)
 16. [Backend API Connection and JWT Flow](#backend-api-connection-and-jwt-flow)
-17. [Build, Lint and Testing](#build-lint-and-testing)
-18. [Deploying to Vercel](#deploying-to-vercel)
-19. [Project Folder Structure](#project-folder-structure)
+17. [Animation and Motion](#animation-and-motion)
+18. [Build, Lint and Testing](#build-lint-and-testing)
+19. [Deploying to Vercel](#deploying-to-vercel)
+20. [Project Folder Structure](#project-folder-structure)
 
 ## Project Overview
 
@@ -72,6 +73,7 @@ The frontend is a fully client-rendered application experience on top of Next.js
 | Database driver | `mongodb` `^7.10.0` | Used in the Next.js server runtime for Better Auth |
 | Email | `resend` `^6.48.0` | Password reset emails |
 | HTTP | Native `fetch` | Client-side requests to the Express API and Better Auth |
+| Animation | Motion `15.0.3` (`motion/react`) | Shared variants, scroll reveals, presence transitions, and hover feedback |
 | Linting | ESLint `^10` | `eslint-config-next` `16.5.1` |
 | Companion backend | Express 5, MongoDB, `jose`, Stripe SDK, Multer, ImgBB | Separate repository at `../pizzahub-server` |
 
@@ -605,6 +607,27 @@ The frontend connects to the Express API using the centralized `src/lib/api-conf
 
 The backend also exposes `GET /api/vendor/orders/:id` and `GET /api/health`; the health endpoint is useful for local checks. Stripe calls `POST /api/webhooks/stripe` directly on the backend (server-to-server, not from this frontend).
 
+## Animation and Motion
+
+The frontend uses the **Motion** library (`motion` `15.0.3`, imported from `motion/react`) as its single animation system. No second animation library is installed, and animations are purely presentational: they do not change API calls, authentication, orders, subscriptions, or database behavior.
+
+### Structure
+
+- **`src/components/MotionProvider.tsx`** wraps the app in `<MotionConfig reducedMotion="user">` inside `src/app/layout.tsx`, so every Motion animation honors the operating system's `prefers-reduced-motion` preference. Motion disables transform and layout animations for those users while keeping subtle opacity fades.
+- **`src/lib/motion.ts`** holds the shared easing (`EASE_OUT`), viewport config (`viewportOnce`), and variants (`fadeUpVariants`, `fadeInVariants`, `staggerContainerVariants`, `scaleInVariants`). Pages reuse these instead of redefining timings.
+- **`src/components/Reveal.tsx`** is a small `whileInView` fade-up wrapper for section headings and content blocks.
+- `AnimatePresence` is used for state swaps (loading/error/empty/content), filter-keyed grids, and modal dialogs. Modal backdrop and panel transitions keep existing `role="dialog"`, `aria-modal`, labelling, Escape handling, and click-outside behavior intact.
+
+### Animated Areas
+
+- **Homepage (`/`)**: header/nav entrance, staggered hero content with illustration entrance, intro strip fade, category and featured card stagger/reveal with hover lift, loading/empty/error presence transitions, "why us" and "how it works" reveals, and final CTA hover/tap feedback.
+- **Menu (`/menu`)**: heading stagger, filter panel reveal, button feedback, result count transition, `AnimatePresence` loading/error/empty/card states, and a filter-keyed staggered card grid.
+- **Admin (`/dashboard/admin` and sub-pages)**: header and heading motion, KPI card stagger/hover, analytics panel reveal, SVG bar animations for revenue/status charts (re-keyed when the currency changes), filter reveals, card entrances/hovers, and detail/feedback transitions.
+- **Customer (`/dashboard`, `/dashboard/orders`, `/dashboard/orders/[id]`)**: loading fade, header/heading stagger, account and order card entrances/hovers, and order detail loading/error/content transitions.
+- **Vendor (`/dashboard/vendor`, `/dashboard/vendor/menu`, `/dashboard/vendor/orders`, `/dashboard/vendor/subscription`)**: guard/loading fades, header and page-heading motion, plan/form/aside reveals, card stagger/hover, status feedback, and animated edit/delete/reject modal dialogs.
+
+Animations use short durations and the shared ease-out curve, avoid bounce/spin effects, and preserve the existing dark palette, orange accents, layout, accessibility, and keyboard interactions. Existing hover utility transforms were replaced with Motion `whileHover` on animated cards to avoid conflicting transforms.
+
 ## Build, Lint and Testing
 
 | Command | Purpose |
@@ -707,7 +730,9 @@ pizzahub-client/
 │   │   ├── layout.tsx                   # Root layout and fonts
 │   │   └── page.tsx                     # Public landing page
 │   ├── components/
-│   │   └── AccountNavLink.tsx           # Session-aware Sign in / Dashboard link
+│   │   ├── AccountNavLink.tsx           # Session-aware Sign in / Dashboard link
+│   │   ├── MotionProvider.tsx           # Global Motion config honoring reduced motion
+│   │   └── Reveal.tsx                   # Shared scroll-reveal wrapper
 │   ├── instrumentation.ts               # Optional custom DNS for Node runtime
 │   └── lib/
 │       ├── api-config.ts                # Centralized NEXT_PUBLIC_API_URL configuration
@@ -715,6 +740,7 @@ pizzahub-client/
 │       ├── auth-client.ts               # Better Auth React client
 │       ├── dashboard-route.ts           # Role-to-dashboard path mapping
 │       ├── format.ts                    # Shared BDT price formatting
+│       ├── motion.ts                    # Shared Motion easing, viewport, and variants
 │       └── vendor-subscription.ts       # Vendor subscription API + formatters
 ├── AGENTS.md                            # Project/agent notes
 ├── eslint.config.mjs                    # ESLint configuration

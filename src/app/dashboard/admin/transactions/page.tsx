@@ -3,8 +3,14 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { motion } from "motion/react";
 import { authClient } from "@/lib/auth-client";
 import { API_URL } from "@/lib/api-config";
+import {
+  EASE_OUT,
+  fadeUpVariants,
+  staggerContainerVariants,
+} from "@/lib/motion";
 
 const PAGE_SIZE = 20;
 
@@ -369,9 +375,15 @@ export default function AdminTransactionsPage() {
   if (isPending || !isAdmin) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-[#15110e] text-white">
-        <p role="status" className="text-stone-400">
+        <motion.p
+          role="status"
+          className="text-stone-400"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.3 }}
+        >
           Loading admin transactions...
-        </p>
+        </motion.p>
       </main>
     );
   }
@@ -388,7 +400,12 @@ export default function AdminTransactionsPage() {
   return (
     <main className="min-h-screen bg-[#15110e] text-white">
       {/* Header */}
-      <header className="border-b border-white/10 bg-[#1b1612]">
+      <motion.header
+        className="border-b border-white/10 bg-[#1b1612]"
+        initial={{ opacity: 0, y: -12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, ease: EASE_OUT }}
+      >
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-5 sm:px-8">
           <Link href="/" className="text-2xl font-black">
             Pizza<span className="text-orange-500">Hub</span>
@@ -442,29 +459,45 @@ export default function AdminTransactionsPage() {
             </button>
           </div>
         </div>
-      </header>
+      </motion.header>
 
       <div className="mx-auto max-w-7xl px-5 py-12 sm:px-8 lg:py-16">
         {/* Page heading */}
-        <section>
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-orange-400">
+        <motion.section
+          initial="hidden"
+          animate="visible"
+          variants={staggerContainerVariants}
+        >
+          <motion.p
+            variants={fadeUpVariants}
+            className="text-xs font-bold uppercase tracking-[0.2em] text-orange-400"
+          >
             Admin workspace
-          </p>
+          </motion.p>
 
-          <h1 className="mt-3 text-3xl font-black sm:text-4xl">
+          <motion.h1
+            variants={fadeUpVariants}
+            className="mt-3 text-3xl font-black sm:text-4xl"
+          >
             Transactions
-          </h1>
+          </motion.h1>
 
-          <p className="mt-3 max-w-2xl text-sm leading-6 text-stone-400">
+          <motion.p
+            variants={fadeUpVariants}
+            className="mt-3 max-w-2xl text-sm leading-6 text-stone-400"
+          >
             Review vendor subscription payments, their current status,
             and invoice references.
-          </p>
-        </section>
+          </motion.p>
+        </motion.section>
 
         {/* Status filters */}
-        <section
+        <motion.section
           aria-label="Filter transactions by status"
           className="mt-8 rounded-2xl border border-white/10 bg-[#1e1915] p-5 sm:p-6"
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, delay: 0.1, ease: EASE_OUT }}
         >
           <p className="text-xs font-bold uppercase tracking-wider text-stone-500">
             Filter by status
@@ -491,7 +524,7 @@ export default function AdminTransactionsPage() {
               </button>
             ))}
           </div>
-        </section>
+        </motion.section>
 
         {/* Transaction count */}
         {!loading && !error && transactions.length > 0 && (
@@ -502,7 +535,12 @@ export default function AdminTransactionsPage() {
 
         {/* Loading */}
         {loading && (
-          <div className="mt-8">
+          <motion.div
+            className="mt-8"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.25 }}
+          >
             <p role="status" className="text-sm text-stone-400">
               Loading transactions...
             </p>
@@ -524,7 +562,7 @@ export default function AdminTransactionsPage() {
                 </div>
               ))}
             </div>
-          </div>
+          </motion.div>
         )}
 
         {/* Error */}
@@ -702,14 +740,22 @@ export default function AdminTransactionsPage() {
             </div>
 
             {/* Transaction cards (mobile and tablet) */}
-            <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:hidden">
+            <motion.div
+              className="mt-5 grid gap-4 sm:grid-cols-2 lg:hidden"
+              initial="hidden"
+              animate="visible"
+              variants={staggerContainerVariants}
+            >
               {transactions.map((transaction) => {
                 const statusKey = getStatusKey(transaction.status);
 
                 return (
-                  <article
+                  <motion.article
                     key={transaction.id}
-                    className="flex flex-col rounded-2xl border border-white/[0.08] bg-[#211a15] p-5 transition hover:border-orange-400/30"
+                    variants={fadeUpVariants}
+                    whileHover={{ y: -4 }}
+                    transition={{ duration: 0.2, ease: EASE_OUT }}
+                    className="flex flex-col rounded-2xl border border-white/[0.08] bg-[#211a15] p-5 transition-colors hover:border-orange-400/30"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
@@ -769,10 +815,10 @@ export default function AdminTransactionsPage() {
                         </dd>
                       </div>
                     </dl>
-                  </article>
+                  </motion.article>
                 );
               })}
-            </div>
+            </motion.div>
           </>
         )}
 

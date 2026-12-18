@@ -3,8 +3,14 @@
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { AnimatePresence, motion } from "motion/react";
 import { authClient } from "@/lib/auth-client";
 import { API_URL } from "@/lib/api-config";
+import {
+  EASE_OUT,
+  fadeUpVariants,
+  staggerContainerVariants,
+} from "@/lib/motion";
 
 const PAGE_SIZE = 20;
 const SEARCH_DEBOUNCE_MS = 350;
@@ -651,9 +657,15 @@ export default function AdminUsersPage() {
   if (isPending || !isAdmin) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-[#15110e] text-white">
-        <p role="status" className="text-stone-400">
+        <motion.p
+          role="status"
+          className="text-stone-400"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.3 }}
+        >
           Loading admin users...
-        </p>
+        </motion.p>
       </main>
     );
   }
@@ -661,7 +673,12 @@ export default function AdminUsersPage() {
   return (
     <main className="min-h-screen bg-[#15110e] text-white">
       {/* Header */}
-      <header className="border-b border-white/10 bg-[#1b1612]">
+      <motion.header
+        className="border-b border-white/10 bg-[#1b1612]"
+        initial={{ opacity: 0, y: -12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, ease: EASE_OUT }}
+      >
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-5 sm:px-8">
           <Link href="/" className="text-2xl font-black">
             Pizza<span className="text-orange-500">Hub</span>
@@ -715,29 +732,45 @@ export default function AdminUsersPage() {
             </button>
           </div>
         </div>
-      </header>
+      </motion.header>
 
       <div className="mx-auto max-w-7xl px-5 py-12 sm:px-8 lg:py-16">
         {/* Page heading */}
-        <section>
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-orange-400">
+        <motion.section
+          initial="hidden"
+          animate="visible"
+          variants={staggerContainerVariants}
+        >
+          <motion.p
+            variants={fadeUpVariants}
+            className="text-xs font-bold uppercase tracking-[0.2em] text-orange-400"
+          >
             Admin workspace
-          </p>
+          </motion.p>
 
-          <h1 className="mt-3 text-3xl font-black sm:text-4xl">
+          <motion.h1
+            variants={fadeUpVariants}
+            className="mt-3 text-3xl font-black sm:text-4xl"
+          >
             Users
-          </h1>
+          </motion.h1>
 
-          <p className="mt-3 max-w-2xl text-sm leading-6 text-stone-400">
+          <motion.p
+            variants={fadeUpVariants}
+            className="mt-3 max-w-2xl text-sm leading-6 text-stone-400"
+          >
             Browse every PizzaHub account, review roles and access
             status, and open a user for more details.
-          </p>
-        </section>
+          </motion.p>
+        </motion.section>
 
         {/* Search and role filters */}
-        <section
+        <motion.section
           aria-label="Search and filter users"
           className="mt-8 rounded-2xl border border-white/10 bg-[#1e1915] p-5 sm:p-6"
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, delay: 0.1, ease: EASE_OUT }}
         >
           <form
             role="search"
@@ -812,7 +845,7 @@ export default function AdminUsersPage() {
               ))}
             </div>
           </div>
-        </section>
+        </motion.section>
 
         {/* Access action feedback */}
         {success && (
@@ -1088,7 +1121,12 @@ export default function AdminUsersPage() {
             </div>
 
             {/* User cards (mobile and tablet) */}
-            <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:hidden">
+            <motion.div
+              className="mt-5 grid gap-4 sm:grid-cols-2 lg:hidden"
+              initial="hidden"
+              animate="visible"
+              variants={staggerContainerVariants}
+            >
               {users.map((user) => {
                 const roleKey = getRoleKey(user.role);
                 const isBlocked = user.isBlocked === true;
@@ -1100,9 +1138,12 @@ export default function AdminUsersPage() {
                 const isSelfBlock = isSelf && actionType === "block";
 
                 return (
-                  <article
+                  <motion.article
                     key={user.id}
-                    className="flex flex-col rounded-2xl border border-white/[0.08] bg-[#211a15] p-5 transition hover:border-orange-400/30"
+                    variants={fadeUpVariants}
+                    whileHover={{ y: -4 }}
+                    transition={{ duration: 0.2, ease: EASE_OUT }}
+                    className="flex flex-col rounded-2xl border border-white/[0.08] bg-[#211a15] p-5 transition-colors hover:border-orange-400/30"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
@@ -1213,10 +1254,10 @@ export default function AdminUsersPage() {
                               : "Unblock"}
                       </button>
                     </div>
-                  </article>
+                  </motion.article>
                 );
               })}
-            </div>
+            </motion.div>
           </>
         )}
 
@@ -1272,18 +1313,27 @@ export default function AdminUsersPage() {
       </div>
 
       {/* User details dialog */}
+      <AnimatePresence>
       {detailId && (
-        <div
+        <motion.div
           className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-4 sm:items-center"
           role="presentation"
           onClick={handleCloseDetails}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2 }}
         >
-          <div
+          <motion.div
             role="dialog"
             aria-modal="true"
             aria-labelledby="user-details-title"
             className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-white/10 bg-[#1e1915] p-6 sm:p-8"
             onClick={(event) => event.stopPropagation()}
+            initial={{ opacity: 0, y: 28, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 20, scale: 0.98 }}
+            transition={{ duration: 0.28, ease: EASE_OUT }}
           >
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0">
@@ -1443,23 +1493,33 @@ export default function AdminUsersPage() {
                 </button>
               </div>
             )}
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
+      </AnimatePresence>
 
       {/* Block / unblock confirmation dialog */}
+      <AnimatePresence>
       {pendingAction && (
-        <div
+        <motion.div
           className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-4 sm:items-center"
           role="presentation"
           onClick={handleCloseAccessDialog}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2 }}
         >
-          <div
+          <motion.div
             role="dialog"
             aria-modal="true"
             aria-labelledby="user-access-action-title"
             className="w-full max-w-lg rounded-2xl border border-white/10 bg-[#1e1915] p-6 sm:p-8"
             onClick={(event) => event.stopPropagation()}
+            initial={{ opacity: 0, y: 28, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 20, scale: 0.98 }}
+            transition={{ duration: 0.28, ease: EASE_OUT }}
           >
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-orange-400">
               {pendingAction.type === "block"
@@ -1536,9 +1596,10 @@ export default function AdminUsersPage() {
                     : "Confirm unblock"}
               </button>
             </div>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
+      </AnimatePresence>
     </main>
   );
 }

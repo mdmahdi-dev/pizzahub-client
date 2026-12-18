@@ -12,6 +12,7 @@
     "@better-auth/mongo-adapter": "^1.7.30",
     "better-auth": "^1.7.30",
     "mongodb": "^7.10.0",
+    "motion": "^15.0.3",
     "next": "16.5.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",

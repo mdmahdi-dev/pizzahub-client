@@ -3,9 +3,15 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { AnimatePresence, motion } from "motion/react";
 import { authClient } from "@/lib/auth-client";
 import { formatPrice } from "@/lib/format";
 import { API_URL } from "@/lib/api-config";
+import {
+  EASE_OUT,
+  fadeUpVariants,
+  staggerContainerVariants,
+} from "@/lib/motion";
 
 type CustomerOrder = {
   _id?: string;
@@ -170,9 +176,15 @@ export default function OrderHistoryPage() {
   if (isPending || !isCustomer) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-[#15110e] text-white">
-        <p role="status" className="text-stone-400">
+        <motion.p
+          role="status"
+          className="text-stone-400"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.3 }}
+        >
           Loading your orders...
-        </p>
+        </motion.p>
       </main>
     );
   }
@@ -180,7 +192,12 @@ export default function OrderHistoryPage() {
   return (
     <main className="min-h-screen bg-[#15110e] text-white">
       {/* Header */}
-      <header className="border-b border-white/10 bg-[#1b1612]">
+      <motion.header
+        className="border-b border-white/10 bg-[#1b1612]"
+        initial={{ opacity: 0, y: -12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, ease: EASE_OUT }}
+      >
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-5 sm:px-8">
           <Link href="/" className="text-2xl font-black">
             Pizza<span className="text-orange-500">Hub</span>
@@ -212,11 +229,16 @@ export default function OrderHistoryPage() {
             </button>
           </div>
         </div>
-      </header>
+      </motion.header>
 
       <div className="mx-auto max-w-7xl px-5 py-12 sm:px-8 lg:py-16">
-        <section className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
-          <div>
+        <motion.section
+          initial="hidden"
+          animate="visible"
+          variants={staggerContainerVariants}
+          className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end"
+        >
+          <motion.div variants={fadeUpVariants}>
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-orange-400">
               Customer orders
             </p>
@@ -229,27 +251,43 @@ export default function OrderHistoryPage() {
               Track your pizza orders, delivery details, and current
               status.
             </p>
-          </div>
+          </motion.div>
 
-          <Link
-            href="/menu"
-            className="inline-flex shrink-0 items-center justify-center rounded-full bg-orange-500 px-6 py-3 text-sm font-bold text-white transition hover:bg-orange-600"
-          >
-            + Order another pizza
-          </Link>
-        </section>
+          <motion.div variants={fadeUpVariants}>
+            <Link
+              href="/menu"
+              className="inline-flex shrink-0 items-center justify-center rounded-full bg-orange-500 px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-orange-600"
+            >
+              + Order another pizza
+            </Link>
+          </motion.div>
+        </motion.section>
 
+        <AnimatePresence mode="wait" initial={false}>
         {/* Item count */}
-        {!loading && !error && orders.length > 0 && (
-          <p role="status" className="mt-8 text-sm text-stone-400">
+        {!loading && !error && orders.length > 0 ? (
+          <motion.p
+            key={`count-${orders.length}`}
+            role="status"
+            initial={{ opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2, ease: EASE_OUT }}
+            className="mt-8 text-sm text-stone-400"
+          >
             {orders.length} {orders.length === 1 ? "order" : "orders"}{" "}
             found
-          </p>
-        )}
-
-        {/* Loading */}
-        {loading && (
-          <div className="mt-8">
+          </motion.p>
+        ) : loading ? (
+          /* Loading */
+          <motion.div
+            key="loading"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="mt-8"
+          >
             <p role="status" className="text-sm text-stone-400">
               Loading your orders...
             </p>
@@ -271,13 +309,16 @@ export default function OrderHistoryPage() {
                 </div>
               ))}
             </div>
-          </div>
-        )}
-
-        {/* Error */}
-        {!loading && error && (
-          <div
+          </motion.div>
+        ) : error ? (
+          /* Error */
+          <motion.div
+            key="error"
             role="alert"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.3, ease: EASE_OUT }}
             className="mt-8 rounded-2xl border border-red-400/20 bg-red-400/[0.08] px-6 py-12 text-center"
           >
             <div className="text-4xl">⚠️</div>
@@ -292,16 +333,21 @@ export default function OrderHistoryPage() {
 
             <button
               onClick={() => setReloadKey((key) => key + 1)}
-              className="mt-6 rounded-full bg-orange-500 px-6 py-3 text-sm font-bold text-white transition hover:bg-orange-600"
+              className="mt-6 rounded-full bg-orange-500 px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-orange-600"
             >
               Try again
             </button>
-          </div>
-        )}
-
-        {/* Empty state */}
-        {!loading && !error && orders.length === 0 && (
-          <div className="mt-8 rounded-2xl border border-dashed border-white/10 bg-[#201a15] px-6 py-16 text-center">
+          </motion.div>
+        ) : orders.length === 0 ? (
+          /* Empty state */
+          <motion.div
+            key="empty"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.3, ease: EASE_OUT }}
+            className="mt-8 rounded-2xl border border-dashed border-white/10 bg-[#201a15] px-6 py-16 text-center"
+          >
             <span className="text-6xl">🍕</span>
 
             <h2 className="mt-5 text-2xl font-bold">
@@ -315,16 +361,21 @@ export default function OrderHistoryPage() {
 
             <Link
               href="/menu"
-              className="mt-7 inline-flex rounded-full bg-orange-500 px-6 py-3 text-sm font-bold text-white transition hover:bg-orange-600"
+              className="mt-7 inline-flex rounded-full bg-orange-500 px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-orange-600"
             >
               Browse the menu →
             </Link>
-          </div>
-        )}
-
-        {/* Orders */}
-        {!loading && !error && orders.length > 0 && (
-          <div className="mt-5 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          </motion.div>
+        ) : (
+          /* Orders */
+          <motion.div
+            key={`orders-${orders.length}`}
+            initial="hidden"
+            animate="visible"
+            exit={{ opacity: 0 }}
+            variants={staggerContainerVariants}
+            className="mt-5 grid gap-6 sm:grid-cols-2 lg:grid-cols-3"
+          >
             {orders.map((order, index) => {
               const orderId =
                 order._id || order.id || `${order.itemName}-${index}`;
@@ -343,9 +394,12 @@ export default function OrderHistoryPage() {
                 STATUS_LABELS[status] || STATUS_LABELS.unknown;
 
               return (
-                <article
+                <motion.article
                   key={orderId}
-                  className="flex flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-[#211a15] transition duration-300 hover:border-orange-400/30"
+                  variants={fadeUpVariants}
+                  whileHover={{ y: -6 }}
+                  transition={{ duration: 0.22, ease: EASE_OUT }}
+                  className="flex flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-[#211a15] transition-colors duration-300 hover:border-orange-400/30"
                 >
                   <div className="relative flex h-44 items-center justify-center overflow-hidden bg-[#332419]">
                     {order.itemImage ? (
@@ -420,11 +474,12 @@ export default function OrderHistoryPage() {
                       View order details →
                     </Link>
                   </div>
-                </article>
+                </motion.article>
               );
             })}
-          </div>
+          </motion.div>
         )}
+        </AnimatePresence>
       </div>
     </main>
   );

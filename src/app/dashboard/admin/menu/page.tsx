@@ -3,9 +3,15 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { motion } from "motion/react";
 import { authClient } from "@/lib/auth-client";
 import { formatPrice } from "@/lib/format";
 import { API_URL } from "@/lib/api-config";
+import {
+  EASE_OUT,
+  fadeUpVariants,
+  staggerContainerVariants,
+} from "@/lib/motion";
 
 type StatusFilter = "pending" | "approved" | "rejected" | "all";
 
@@ -272,9 +278,15 @@ export default function AdminMenuPage() {
   if (isPending || !isAdmin) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-[#15110e] text-white">
-        <p role="status" className="text-stone-400">
+        <motion.p
+          role="status"
+          className="text-stone-400"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.3 }}
+        >
           Loading admin menu...
-        </p>
+        </motion.p>
       </main>
     );
   }
@@ -284,7 +296,12 @@ export default function AdminMenuPage() {
   return (
     <main className="min-h-screen bg-[#15110e] text-white">
       {/* Header */}
-      <header className="border-b border-white/10 bg-[#1b1612]">
+      <motion.header
+        className="border-b border-white/10 bg-[#1b1612]"
+        initial={{ opacity: 0, y: -12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, ease: EASE_OUT }}
+      >
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-5 sm:px-8">
           <Link href="/" className="text-2xl font-black">
             Pizza<span className="text-orange-500">Hub</span>
@@ -338,34 +355,53 @@ export default function AdminMenuPage() {
             </button>
           </div>
         </div>
-      </header>
+      </motion.header>
 
       <div className="mx-auto max-w-7xl px-5 py-12 sm:px-8 lg:py-16">
         {/* Page heading */}
-        <section>
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-orange-400">
+        <motion.section
+          initial="hidden"
+          animate="visible"
+          variants={staggerContainerVariants}
+        >
+          <motion.p
+            variants={fadeUpVariants}
+            className="text-xs font-bold uppercase tracking-[0.2em] text-orange-400"
+          >
             Admin workspace
-          </p>
+          </motion.p>
 
-          <h1 className="mt-3 text-3xl font-black sm:text-4xl">
+          <motion.h1
+            variants={fadeUpVariants}
+            className="mt-3 text-3xl font-black sm:text-4xl"
+          >
             Menu approvals
-          </h1>
+          </motion.h1>
 
-          <p className="mt-3 max-w-2xl text-sm leading-6 text-stone-400">
+          <motion.p
+            variants={fadeUpVariants}
+            className="mt-3 max-w-2xl text-sm leading-6 text-stone-400"
+          >
             Review vendor pizza submissions and control what appears on
             the public menu.
-          </p>
+          </motion.p>
 
-          <p className="mt-2 text-xs text-stone-500">
+          <motion.p
+            variants={fadeUpVariants}
+            className="mt-2 text-xs text-stone-500"
+          >
             Only pending submissions can be approved or rejected.
-          </p>
-        </section>
+          </motion.p>
+        </motion.section>
 
         {/* Status filters */}
-        <div
+        <motion.div
           role="group"
           aria-label="Filter menu submissions by status"
           className="mt-8 flex flex-wrap gap-2"
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.12, ease: EASE_OUT }}
         >
           {FILTERS.map((option) => (
             <button
@@ -382,16 +418,19 @@ export default function AdminMenuPage() {
               {option.label}
             </button>
           ))}
-        </div>
+        </motion.div>
 
         {/* Action feedback */}
         {success && (
-          <div
+          <motion.div
             role="status"
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.25, ease: EASE_OUT }}
             className="mt-6 rounded-xl border border-green-400/20 bg-green-400/10 p-4 text-sm text-green-300"
           >
             {success}
-          </div>
+          </motion.div>
         )}
 
         {actionError && (
@@ -413,7 +452,12 @@ export default function AdminMenuPage() {
 
         {/* Loading */}
         {loading && (
-          <div className="mt-8">
+          <motion.div
+            className="mt-8"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.25 }}
+          >
             <p role="status" className="text-sm text-stone-400">
               Loading menu submissions...
             </p>
@@ -435,7 +479,7 @@ export default function AdminMenuPage() {
                 </div>
               ))}
             </div>
-          </div>
+          </motion.div>
         )}
 
         {/* Error */}
@@ -480,7 +524,13 @@ export default function AdminMenuPage() {
 
         {/* Submissions */}
         {!loading && !error && items.length > 0 && (
-          <div className="mt-5 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <motion.div
+            className="mt-5 grid gap-6 sm:grid-cols-2 lg:grid-cols-3"
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true, amount: 0.1 }}
+            variants={staggerContainerVariants}
+          >
             {items.map((item, index) => {
               const itemId =
                 item._id || item.id || `${item.name}-${index}`;
@@ -500,9 +550,12 @@ export default function AdminMenuPage() {
               const isPending = status === "pending";
 
               return (
-                <article
+                <motion.article
                   key={itemId}
-                  className="flex flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-[#211a15] transition duration-300 hover:border-orange-400/30"
+                  variants={fadeUpVariants}
+                  whileHover={{ y: -6 }}
+                  transition={{ duration: 0.22, ease: EASE_OUT }}
+                  className="flex flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-[#211a15] transition-colors duration-300 hover:border-orange-400/30"
                 >
                   <div className="relative flex h-52 items-center justify-center overflow-hidden bg-[#332419]">
                     {image ? (
@@ -618,10 +671,10 @@ export default function AdminMenuPage() {
                       )
                     )}
                   </div>
-                </article>
+                </motion.article>
               );
             })}
-          </div>
+          </motion.div>
         )}
       </div>
     </main>

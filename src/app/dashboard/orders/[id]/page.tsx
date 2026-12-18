@@ -3,9 +3,15 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
+import { AnimatePresence, motion } from "motion/react";
 import { authClient } from "@/lib/auth-client";
 import { formatPrice } from "@/lib/format";
 import { API_URL } from "@/lib/api-config";
+import {
+  EASE_OUT,
+  fadeUpVariants,
+  staggerContainerVariants,
+} from "@/lib/motion";
 
 type CustomerOrder = {
   _id?: string;
@@ -257,9 +263,15 @@ export default function OrderDetailsPage() {
   if (isPending || !isCustomer) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-[#15110e] text-white">
-        <p role="status" className="text-stone-400">
+        <motion.p
+          role="status"
+          className="text-stone-400"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.3 }}
+        >
           Loading order details...
-        </p>
+        </motion.p>
       </main>
     );
   }
@@ -275,7 +287,12 @@ export default function OrderDetailsPage() {
   return (
     <main className="min-h-screen bg-[#15110e] text-white">
       {/* Header */}
-      <header className="border-b border-white/10 bg-[#1b1612]">
+      <motion.header
+        className="border-b border-white/10 bg-[#1b1612]"
+        initial={{ opacity: 0, y: -12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, ease: EASE_OUT }}
+      >
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-5 sm:px-8">
           <Link href="/" className="text-2xl font-black">
             Pizza<span className="text-orange-500">Hub</span>
@@ -314,19 +331,27 @@ export default function OrderDetailsPage() {
             </button>
           </div>
         </div>
-      </header>
+      </motion.header>
 
       <div className="mx-auto max-w-7xl px-5 py-12 sm:px-8 lg:py-16">
         <Link
           href="/dashboard/orders"
-          className="text-sm font-semibold text-stone-400 transition hover:text-orange-400"
+          className="text-sm font-semibold text-stone-400 transition-colors hover:text-orange-400"
         >
           ← Back to my orders
         </Link>
 
+        <AnimatePresence mode="wait" initial={false}>
         {/* Loading */}
-        {loading && (
-          <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_360px]">
+        {loading ? (
+          <motion.div
+            key="loading"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="mt-8 grid gap-8 lg:grid-cols-[1fr_360px]"
+          >
             <div className="space-y-5">
               <div className="h-6 w-32 animate-pulse rounded bg-white/[0.05]" />
               <div className="h-10 w-2/3 animate-pulse rounded bg-white/[0.06]" />
@@ -334,13 +359,16 @@ export default function OrderDetailsPage() {
             </div>
 
             <div className="h-72 animate-pulse rounded-2xl bg-white/[0.04]" />
-          </div>
-        )}
-
-        {/* Error */}
-        {!loading && error && (
-          <div
+          </motion.div>
+        ) : error ? (
+          /* Error */
+          <motion.div
+            key="error"
             role="alert"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.3, ease: EASE_OUT }}
             className="mt-8 rounded-2xl border border-red-400/20 bg-red-400/[0.08] px-6 py-12 text-center"
           >
             <div className="text-4xl">⚠️</div>
@@ -356,25 +384,29 @@ export default function OrderDetailsPage() {
             <div className="mt-6 flex flex-wrap justify-center gap-3">
               <button
                 onClick={() => setReloadKey((key) => key + 1)}
-                className="rounded-full bg-orange-500 px-6 py-3 text-sm font-bold text-white transition hover:bg-orange-600"
+                className="rounded-full bg-orange-500 px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-orange-600"
               >
                 Try again
               </button>
 
               <Link
                 href="/dashboard/orders"
-                className="rounded-full border border-white/15 px-6 py-3 text-sm font-bold transition hover:border-orange-400 hover:text-orange-400"
+                className="rounded-full border border-white/15 px-6 py-3 text-sm font-bold transition-colors hover:border-orange-400 hover:text-orange-400"
               >
                 My orders
               </Link>
             </div>
-          </div>
-        )}
-
-        {/* Order */}
-        {!loading && !error && order && (
-          <>
-            <section className="mt-8">
+          </motion.div>
+        ) : order ? (
+          /* Order */
+          <motion.div
+            key={`order-${orderId}`}
+            initial="hidden"
+            animate="visible"
+            exit={{ opacity: 0 }}
+            variants={staggerContainerVariants}
+          >
+            <motion.section variants={fadeUpVariants} className="mt-8">
               <div className="flex flex-wrap items-center gap-3">
                 <span
                   className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold ${statusStyle}`}
@@ -398,27 +430,36 @@ export default function OrderDetailsPage() {
               <p className="mt-2 text-sm text-stone-400">
                 {order.vendorName || "PizzaHub vendor"}
               </p>
-            </section>
+            </motion.section>
 
             {success && (
-              <div
+              <motion.div
                 role="status"
+                initial={{ opacity: 0, y: -6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.25, ease: EASE_OUT }}
                 className="mt-6 rounded-xl border border-green-400/20 bg-green-400/10 p-4 text-sm text-green-300"
               >
                 {success}
-              </div>
+              </motion.div>
             )}
 
             {actionError && (
-              <div
+              <motion.div
                 role="alert"
+                initial={{ opacity: 0, y: -6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.25, ease: EASE_OUT }}
                 className="mt-6 rounded-xl border border-red-400/20 bg-red-400/10 p-4 text-sm text-red-300"
               >
                 {actionError}
-              </div>
+              </motion.div>
             )}
 
-            <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_360px]">
+            <motion.div
+              variants={fadeUpVariants}
+              className="mt-8 grid gap-8 lg:grid-cols-[1fr_360px]"
+            >
               <section className="space-y-8">
                 <div className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#211a15]">
                   <div className="flex h-52 items-center justify-center overflow-hidden bg-[#332419]">
@@ -611,9 +652,10 @@ export default function OrderDetailsPage() {
                   </div>
                 </div>
               </aside>
-            </div>
-          </>
-        )}
+            </motion.div>
+          </motion.div>
+        ) : null}
+        </AnimatePresence>
       </div>
     </main>
   );

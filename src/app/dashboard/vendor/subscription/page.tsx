@@ -3,7 +3,13 @@
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { motion } from "motion/react";
 import { authClient } from "@/lib/auth-client";
+import {
+  EASE_OUT,
+  fadeUpVariants,
+  staggerContainerVariants,
+} from "@/lib/motion";
 import {
   VendorSubscriptionApiError,
   fetchVendorSubscription,
@@ -291,9 +297,15 @@ function VendorSubscriptionContent() {
   if (isPending || !isVendor) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-[#15110e] text-white">
-        <p role="status" className="text-stone-400">
+        <motion.p
+          role="status"
+          className="text-stone-400"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.3 }}
+        >
           Loading subscription...
-        </p>
+        </motion.p>
       </main>
     );
   }
@@ -313,7 +325,12 @@ function VendorSubscriptionContent() {
   return (
     <main className="min-h-screen bg-[#15110e] text-white">
       {/* Header */}
-      <header className="border-b border-white/10 bg-[#1b1612]">
+      <motion.header
+        className="border-b border-white/10 bg-[#1b1612]"
+        initial={{ opacity: 0, y: -12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, ease: EASE_OUT }}
+      >
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-5 sm:px-8">
           <Link href="/" className="text-2xl font-black">
             Pizza<span className="text-orange-500">Hub</span>
@@ -367,24 +384,37 @@ function VendorSubscriptionContent() {
             </button>
           </div>
         </div>
-      </header>
+      </motion.header>
 
       <div className="mx-auto max-w-7xl px-5 py-12 sm:px-8 lg:py-16">
         {/* Page heading */}
-        <section>
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-orange-400">
+        <motion.section
+          initial="hidden"
+          animate="visible"
+          variants={staggerContainerVariants}
+        >
+          <motion.p
+            variants={fadeUpVariants}
+            className="text-xs font-bold uppercase tracking-[0.2em] text-orange-400"
+          >
             Vendor billing
-          </p>
+          </motion.p>
 
-          <h1 className="mt-3 text-3xl font-black sm:text-4xl">
+          <motion.h1
+            variants={fadeUpVariants}
+            className="mt-3 text-3xl font-black sm:text-4xl"
+          >
             Subscription
-          </h1>
+          </motion.h1>
 
-          <p className="mt-3 max-w-2xl text-sm leading-6 text-stone-400">
+          <motion.p
+            variants={fadeUpVariants}
+            className="mt-3 max-w-2xl text-sm leading-6 text-stone-400"
+          >
             Review your current plan and upgrade to Premium for
             unlimited active menu items.
-          </p>
-        </section>
+          </motion.p>
+        </motion.section>
 
         {/* Stripe return notices */}
         {(isSuccessReturn || isCancelledReturn) && (
@@ -422,7 +452,12 @@ function VendorSubscriptionContent() {
 
         {/* Initial loading */}
         {loading && !subscription && (
-          <section className="mt-8 rounded-2xl border border-white/10 bg-[#1e1915] p-6 sm:p-8">
+          <motion.section
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.3 }}
+            className="mt-8 rounded-2xl border border-white/10 bg-[#1e1915] p-6 sm:p-8"
+          >
             <p role="status" className="text-sm text-stone-400">
               Loading your subscription...
             </p>
@@ -441,7 +476,7 @@ function VendorSubscriptionContent() {
                 />
               ))}
             </div>
-          </section>
+          </motion.section>
         )}
 
         {/* Unauthorized */}
@@ -534,7 +569,12 @@ function VendorSubscriptionContent() {
             )}
 
             {/* Current plan */}
-            <section className="mt-8 overflow-hidden rounded-2xl border border-orange-400/20 bg-orange-400/[0.07] p-6 sm:p-8">
+            <motion.section
+              initial={{ opacity: 0, y: 18 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.45, ease: EASE_OUT }}
+              className="mt-8 overflow-hidden rounded-2xl border border-orange-400/20 bg-orange-400/[0.07] p-6 sm:p-8"
+            >
               <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-start">
                 <div>
                   <p className="text-xs font-bold uppercase tracking-[0.2em] text-orange-400">
@@ -665,11 +705,16 @@ function VendorSubscriptionContent() {
                 Status last updated{" "}
                 {formatSubscriptionDate(subscription.updatedAt)}.
               </p>
-            </section>
+            </motion.section>
 
             {/* Upgrade */}
             {!subscription.isPremium && (
-              <section className="mt-6 grid gap-6 rounded-2xl border border-white/10 bg-[#1e1915] p-6 sm:p-8 lg:grid-cols-[1fr_340px]">
+              <motion.section
+                initial={{ opacity: 0, y: 18 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.45, delay: 0.08, ease: EASE_OUT }}
+                className="mt-6 grid gap-6 rounded-2xl border border-white/10 bg-[#1e1915] p-6 sm:p-8 lg:grid-cols-[1fr_340px]"
+              >
                 <div>
                   <p className="text-xs font-bold uppercase tracking-[0.2em] text-orange-400">
                     Premium plan
@@ -755,12 +800,17 @@ function VendorSubscriptionContent() {
                     </div>
                   )}
                 </div>
-              </section>
+              </motion.section>
             )}
 
             {/* Premium active */}
             {subscription.isPremium && (
-              <section className="mt-6 rounded-2xl border border-green-400/20 bg-green-400/[0.06] p-6 sm:p-8">
+              <motion.section
+                initial={{ opacity: 0, y: 18 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.45, delay: 0.08, ease: EASE_OUT }}
+                className="mt-6 rounded-2xl border border-green-400/20 bg-green-400/[0.06] p-6 sm:p-8"
+              >
                 <p className="text-xs font-bold uppercase tracking-[0.2em] text-green-300">
                   Premium active
                 </p>
@@ -776,7 +826,7 @@ function VendorSubscriptionContent() {
                   reflect the new status after the next webhook
                   update.
                 </p>
-              </section>
+              </motion.section>
             )}
           </>
         )}

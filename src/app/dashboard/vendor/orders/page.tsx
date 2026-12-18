@@ -3,9 +3,15 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { AnimatePresence, motion } from "motion/react";
 import { authClient } from "@/lib/auth-client";
 import { formatPrice } from "@/lib/format";
 import { API_URL } from "@/lib/api-config";
+import {
+  EASE_OUT,
+  fadeUpVariants,
+  staggerContainerVariants,
+} from "@/lib/motion";
 
 type StatusFilter =
   | "all"
@@ -380,9 +386,15 @@ export default function VendorOrdersPage() {
   if (isPending || !isVendor) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-[#15110e] text-white">
-        <p role="status" className="text-stone-400">
+        <motion.p
+          role="status"
+          className="text-stone-400"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.3 }}
+        >
           Loading vendor orders...
-        </p>
+        </motion.p>
       </main>
     );
   }
@@ -392,7 +404,12 @@ export default function VendorOrdersPage() {
   return (
     <main className="min-h-screen bg-[#15110e] text-white">
       {/* Header */}
-      <header className="border-b border-white/10 bg-[#1b1612]">
+      <motion.header
+        className="border-b border-white/10 bg-[#1b1612]"
+        initial={{ opacity: 0, y: -12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, ease: EASE_OUT }}
+      >
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-5 sm:px-8">
           <Link href="/" className="text-2xl font-black">
             Pizza<span className="text-orange-500">Hub</span>
@@ -438,34 +455,53 @@ export default function VendorOrdersPage() {
             </button>
           </div>
         </div>
-      </header>
+      </motion.header>
 
       <div className="mx-auto max-w-7xl px-5 py-12 sm:px-8 lg:py-16">
         {/* Page heading */}
-        <section>
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-orange-400">
+        <motion.section
+          initial="hidden"
+          animate="visible"
+          variants={staggerContainerVariants}
+        >
+          <motion.p
+            variants={fadeUpVariants}
+            className="text-xs font-bold uppercase tracking-[0.2em] text-orange-400"
+          >
             Vendor orders
-          </p>
+          </motion.p>
 
-          <h1 className="mt-3 text-3xl font-black sm:text-4xl">
+          <motion.h1
+            variants={fadeUpVariants}
+            className="mt-3 text-3xl font-black sm:text-4xl"
+          >
             Incoming orders
-          </h1>
+          </motion.h1>
 
-          <p className="mt-3 max-w-2xl text-sm leading-6 text-stone-400">
+          <motion.p
+            variants={fadeUpVariants}
+            className="mt-3 max-w-2xl text-sm leading-6 text-stone-400"
+          >
             Review customer orders for your pizzas, accept the ones you
             can deliver, and reject any you cannot fulfil.
-          </p>
+          </motion.p>
 
-          <p className="mt-2 text-xs text-stone-500">
+          <motion.p
+            variants={fadeUpVariants}
+            className="mt-2 text-xs text-stone-500"
+          >
             Only pending orders can be accepted or rejected.
-          </p>
-        </section>
+          </motion.p>
+        </motion.section>
 
         {/* Status filters */}
-        <div
+        <motion.div
           role="group"
           aria-label="Filter orders by status"
           className="mt-8 flex flex-wrap gap-2"
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.15, ease: EASE_OUT }}
         >
           {FILTERS.map((option) => (
             <button
@@ -482,7 +518,7 @@ export default function VendorOrdersPage() {
               {option.label}
             </button>
           ))}
-        </div>
+        </motion.div>
 
         {/* Action feedback */}
         {success && (
@@ -503,17 +539,31 @@ export default function VendorOrdersPage() {
           </div>
         )}
 
+        <AnimatePresence mode="wait" initial={false}>
         {/* Order count */}
-        {!loading && !error && orders.length > 0 && (
-          <p role="status" className="mt-8 text-sm text-stone-400">
+        {!loading && !error && orders.length > 0 ? (
+          <motion.p
+            key={`count-${orders.length}-${filter}`}
+            role="status"
+            initial={{ opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2, ease: EASE_OUT }}
+            className="mt-8 text-sm text-stone-400"
+          >
             {orders.length} {orders.length === 1 ? "order" : "orders"}{" "}
             found
-          </p>
-        )}
-
-        {/* Loading */}
-        {loading && (
-          <div className="mt-8">
+          </motion.p>
+        ) : loading ? (
+          /* Loading */
+          <motion.div
+            key="loading"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="mt-8"
+          >
             <p role="status" className="text-sm text-stone-400">
               Loading your orders...
             </p>
@@ -535,13 +585,16 @@ export default function VendorOrdersPage() {
                 </div>
               ))}
             </div>
-          </div>
-        )}
-
-        {/* Error */}
-        {!loading && error && (
-          <div
+          </motion.div>
+        ) : error ? (
+          /* Error */
+          <motion.div
+            key="error"
             role="alert"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.3, ease: EASE_OUT }}
             className="mt-8 rounded-2xl border border-red-400/20 bg-red-400/[0.08] px-6 py-12 text-center"
           >
             <div className="text-4xl">⚠️</div>
@@ -556,16 +609,21 @@ export default function VendorOrdersPage() {
 
             <button
               onClick={() => setReloadKey((key) => key + 1)}
-              className="mt-6 rounded-full bg-orange-500 px-6 py-3 text-sm font-bold text-white transition hover:bg-orange-600"
+              className="mt-6 rounded-full bg-orange-500 px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-orange-600"
             >
               Try again
             </button>
-          </div>
-        )}
-
-        {/* Empty state */}
-        {!loading && !error && orders.length === 0 && (
-          <div className="mt-8 rounded-2xl border border-dashed border-white/10 bg-[#201a15] px-6 py-16 text-center">
+          </motion.div>
+        ) : orders.length === 0 ? (
+          /* Empty state */
+          <motion.div
+            key={`empty-${filter}`}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.3, ease: EASE_OUT }}
+            className="mt-8 rounded-2xl border border-dashed border-white/10 bg-[#201a15] px-6 py-16 text-center"
+          >
             <span className="text-6xl">🍕</span>
 
             <h2 className="mt-5 text-2xl font-bold">
@@ -575,12 +633,17 @@ export default function VendorOrdersPage() {
             <p className="mx-auto mt-3 max-w-md text-sm leading-7 text-stone-400">
               {emptyState.description}
             </p>
-          </div>
-        )}
-
-        {/* Orders */}
-        {!loading && !error && orders.length > 0 && (
-          <div className="mt-5 grid gap-6 lg:grid-cols-2">
+          </motion.div>
+        ) : (
+          /* Orders */
+          <motion.div
+            key={`orders-${filter}-${orders.length}`}
+            initial="hidden"
+            animate="visible"
+            exit={{ opacity: 0 }}
+            variants={staggerContainerVariants}
+            className="mt-5 grid gap-6 lg:grid-cols-2"
+          >
             {orders.map((order, index) => {
               const orderId =
                 order._id || order.id || `${order.itemName}-${index}`;
@@ -597,9 +660,12 @@ export default function VendorOrdersPage() {
               const isPendingOrder = status === "pending";
 
               return (
-                <article
+                <motion.article
                   key={orderId}
-                  className="flex flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-[#211a15] transition duration-300 hover:border-orange-400/30"
+                  variants={fadeUpVariants}
+                  whileHover={{ y: -6 }}
+                  transition={{ duration: 0.22, ease: EASE_OUT }}
+                  className="flex flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-[#211a15] transition-colors duration-300 hover:border-orange-400/30"
                 >
                   <div className="relative flex h-44 items-center justify-center overflow-hidden bg-[#332419]">
                     {order.itemImage ? (
@@ -754,26 +820,36 @@ export default function VendorOrdersPage() {
                       </div>
                     )}
                   </div>
-                </article>
+                </motion.article>
               );
             })}
-          </div>
+          </motion.div>
         )}
+        </AnimatePresence>
       </div>
 
       {/* Reject confirmation dialog */}
+      <AnimatePresence>
       {rejectingOrder && (
-        <div
+        <motion.div
           className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-4 sm:items-center"
           role="presentation"
           onClick={handleCloseReject}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2 }}
         >
-          <div
+          <motion.div
             role="dialog"
             aria-modal="true"
             aria-labelledby="reject-order-title"
             className="w-full max-w-lg rounded-2xl border border-white/10 bg-[#1e1915] p-6 sm:p-8"
             onClick={(event) => event.stopPropagation()}
+            initial={{ opacity: 0, y: 28, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 20, scale: 0.98 }}
+            transition={{ duration: 0.28, ease: EASE_OUT }}
           >
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-orange-400">
               Reject order
@@ -844,9 +920,10 @@ export default function VendorOrdersPage() {
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
+      </AnimatePresence>
     </main>
   );
 }

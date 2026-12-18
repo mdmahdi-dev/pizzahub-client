@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { AnimatePresence, motion } from "motion/react";
 import { authClient } from "@/lib/auth-client";
 import { formatPrice } from "@/lib/format";
 import {
@@ -11,6 +12,11 @@ import {
   type VendorSubscription,
 } from "@/lib/vendor-subscription";
 import { API_URL } from "@/lib/api-config";
+import {
+  EASE_OUT,
+  fadeUpVariants,
+  staggerContainerVariants,
+} from "@/lib/motion";
 
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
 
@@ -545,9 +551,15 @@ export default function VendorMenuPage() {
   if (isPending || !isVendor) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-[#15110e] text-white">
-        <p role="status" className="text-stone-400">
+        <motion.p
+          role="status"
+          className="text-stone-400"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.3 }}
+        >
           Loading your menu...
-        </p>
+        </motion.p>
       </main>
     );
   }
@@ -566,7 +578,12 @@ export default function VendorMenuPage() {
   return (
     <main className="min-h-screen bg-[#15110e] text-white">
       {/* Header */}
-      <header className="border-b border-white/10 bg-[#1b1612]">
+      <motion.header
+        className="border-b border-white/10 bg-[#1b1612]"
+        initial={{ opacity: 0, y: -12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, ease: EASE_OUT }}
+      >
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-5 sm:px-8">
           <Link href="/" className="text-2xl font-black">
             Pizza<span className="text-orange-500">Hub</span>
@@ -612,12 +629,17 @@ export default function VendorMenuPage() {
             </button>
           </div>
         </div>
-      </header>
+      </motion.header>
 
       <div className="mx-auto max-w-7xl px-5 py-12 sm:px-8 lg:py-16">
         {/* Page heading */}
-        <section className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
-          <div>
+        <motion.section
+          initial="hidden"
+          animate="visible"
+          variants={staggerContainerVariants}
+          className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end"
+        >
+          <motion.div variants={fadeUpVariants}>
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-orange-400">
               Vendor menu
             </p>
@@ -636,15 +658,17 @@ export default function VendorMenuPage() {
               them. Editing the details or image of an approved or
               rejected pizza sends it back to Pending admin approval.
             </p>
-          </div>
+          </motion.div>
 
-          <Link
-            href="/dashboard/vendor"
-            className="inline-flex shrink-0 items-center justify-center rounded-full bg-orange-500 px-6 py-3 text-sm font-bold text-white transition hover:bg-orange-600"
-          >
-            + Add new pizza
-          </Link>
-        </section>
+          <motion.div variants={fadeUpVariants}>
+            <Link
+              href="/dashboard/vendor"
+              className="inline-flex shrink-0 items-center justify-center rounded-full bg-orange-500 px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-orange-600"
+            >
+              + Add new pizza
+            </Link>
+          </motion.div>
+        </motion.section>
 
         {/* Action feedback */}
         {success && (
@@ -810,9 +834,17 @@ export default function VendorMenuPage() {
           </p>
         )}
 
+        <AnimatePresence mode="wait" initial={false}>
         {/* Loading */}
-        {loading && (
-          <div className="mt-8">
+        {loading ? (
+          <motion.div
+            key="loading"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="mt-8"
+          >
             <p role="status" className="text-sm text-stone-400">
               Loading your menu...
             </p>
@@ -834,13 +866,16 @@ export default function VendorMenuPage() {
                 </div>
               ))}
             </div>
-          </div>
-        )}
-
-        {/* Error */}
-        {!loading && error && (
-          <div
+          </motion.div>
+        ) : error ? (
+          /* Error */
+          <motion.div
+            key="error"
             role="alert"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.3, ease: EASE_OUT }}
             className="mt-8 rounded-2xl border border-red-400/20 bg-red-400/[0.08] px-6 py-12 text-center"
           >
             <div className="text-4xl">⚠️</div>
@@ -855,16 +890,21 @@ export default function VendorMenuPage() {
 
             <button
               onClick={() => setReloadKey((key) => key + 1)}
-              className="mt-6 rounded-full bg-orange-500 px-6 py-3 text-sm font-bold text-white transition hover:bg-orange-600"
+              className="mt-6 rounded-full bg-orange-500 px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-orange-600"
             >
               Try again
             </button>
-          </div>
-        )}
-
-        {/* Empty state */}
-        {!loading && !error && items.length === 0 && (
-          <div className="mt-8 rounded-2xl border border-dashed border-white/10 bg-[#201a15] px-6 py-16 text-center">
+          </motion.div>
+        ) : items.length === 0 ? (
+          /* Empty state */
+          <motion.div
+            key="empty"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.3, ease: EASE_OUT }}
+            className="mt-8 rounded-2xl border border-dashed border-white/10 bg-[#201a15] px-6 py-16 text-center"
+          >
             <span className="text-6xl">🍕</span>
 
             <h2 className="mt-5 text-2xl font-bold">
@@ -879,16 +919,21 @@ export default function VendorMenuPage() {
 
             <Link
               href="/dashboard/vendor"
-              className="mt-7 inline-flex rounded-full bg-orange-500 px-6 py-3 text-sm font-bold text-white transition hover:bg-orange-600"
+              className="mt-7 inline-flex rounded-full bg-orange-500 px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-orange-600"
             >
               Add your first pizza →
             </Link>
-          </div>
-        )}
-
-        {/* Menu items */}
-        {!loading && !error && items.length > 0 && (
-          <div className="mt-5 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          </motion.div>
+        ) : (
+          /* Menu items */
+          <motion.div
+            key={`items-${items.length}`}
+            initial="hidden"
+            animate="visible"
+            exit={{ opacity: 0 }}
+            variants={staggerContainerVariants}
+            className="mt-5 grid gap-6 sm:grid-cols-2 lg:grid-cols-3"
+          >
             {items.map((item, index) => {
               const itemId =
                 item._id || item.id || `${item.name}-${index}`;
@@ -914,9 +959,12 @@ export default function VendorMenuPage() {
                 !isActive && freePlanLimitReached;
 
               return (
-                <article
+                <motion.article
                   key={itemId}
-                  className="flex flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-[#211a15] transition duration-300 hover:border-orange-400/30"
+                  variants={fadeUpVariants}
+                  whileHover={{ y: -6 }}
+                  transition={{ duration: 0.22, ease: EASE_OUT }}
+                  className="flex flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-[#211a15] transition-colors duration-300 hover:border-orange-400/30"
                 >
                   <div className="relative flex h-52 items-center justify-center overflow-hidden bg-[#332419]">
                     {image ? (
@@ -1045,26 +1093,36 @@ export default function VendorMenuPage() {
                       </button>
                     </div>
                   </div>
-                </article>
+                </motion.article>
               );
             })}
-          </div>
+          </motion.div>
         )}
+        </AnimatePresence>
       </div>
 
       {/* Edit dialog */}
+      <AnimatePresence>
       {editingItem && (
-        <div
+        <motion.div
           className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-4 sm:items-center"
           role="presentation"
           onClick={handleCloseEdit}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2 }}
         >
-          <div
+          <motion.div
             role="dialog"
             aria-modal="true"
             aria-labelledby="edit-pizza-title"
             className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-white/10 bg-[#1e1915] p-6 sm:p-8"
             onClick={(event) => event.stopPropagation()}
+            initial={{ opacity: 0, y: 28, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 20, scale: 0.98 }}
+            transition={{ duration: 0.28, ease: EASE_OUT }}
           >
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-orange-400">
               Edit pizza
@@ -1288,23 +1346,33 @@ export default function VendorMenuPage() {
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
+      </AnimatePresence>
 
       {/* Delete confirmation dialog */}
+      <AnimatePresence>
       {deletingItem && (
-        <div
+        <motion.div
           className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-4 sm:items-center"
           role="presentation"
           onClick={handleCloseDelete}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2 }}
         >
-          <div
+          <motion.div
             role="dialog"
             aria-modal="true"
             aria-labelledby="delete-pizza-title"
             className="w-full max-w-lg rounded-2xl border border-white/10 bg-[#1e1915] p-6 sm:p-8"
             onClick={(event) => event.stopPropagation()}
+            initial={{ opacity: 0, y: 28, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 20, scale: 0.98 }}
+            transition={{ duration: 0.28, ease: EASE_OUT }}
           >
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-orange-400">
               Delete pizza
@@ -1350,9 +1418,10 @@ export default function VendorMenuPage() {
                 {deleting ? "Deleting..." : "Delete pizza"}
               </button>
             </div>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
+      </AnimatePresence>
     </main>
   );
 }

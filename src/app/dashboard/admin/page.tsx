@@ -3,8 +3,14 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { AnimatePresence, motion } from "motion/react";
 import { authClient } from "@/lib/auth-client";
 import { API_URL } from "@/lib/api-config";
+import {
+  EASE_OUT,
+  fadeUpVariants,
+  staggerContainerVariants,
+} from "@/lib/motion";
 
 const REVENUE_MONTH_COUNT = 6;
 
@@ -375,13 +381,25 @@ function RevenueBarChart({
               </title>
 
               {point.amount > 0 ? (
-                <rect
+                <motion.rect
+                  key={`${currency}-${point.month}`}
                   x={x}
                   y={y}
                   width={barWidth}
                   height={barHeight}
                   rx={6}
                   fill="#f97316"
+                  style={{
+                    transformBox: "fill-box",
+                    transformOrigin: "bottom",
+                  }}
+                  initial={{ scaleY: 0, opacity: 0 }}
+                  animate={{ scaleY: 1, opacity: 1 }}
+                  transition={{
+                    duration: 0.55,
+                    delay: 0.05 * index,
+                    ease: EASE_OUT,
+                  }}
                 />
               ) : (
                 <rect
@@ -473,13 +491,25 @@ function HorizontalBarChart({
                 fill="rgba(255,255,255,0.06)"
               />
 
-              <rect
+              <motion.rect
+                key={`${entry.key}-${entry.value}`}
                 x={labelWidth}
                 y={y + 6}
                 width={filledWidth}
                 height="16"
                 rx="8"
                 fill={entry.color}
+                style={{
+                  transformBox: "fill-box",
+                  transformOrigin: "left",
+                }}
+                initial={{ scaleX: 0 }}
+                animate={{ scaleX: 1 }}
+                transition={{
+                  duration: 0.6,
+                  delay: 0.08 * index,
+                  ease: EASE_OUT,
+                }}
               />
 
               <text
@@ -765,7 +795,12 @@ export default function AdminAnalyticsPage() {
   return (
     <main className="min-h-screen bg-[#15110e] text-white">
       {/* Header */}
-      <header className="border-b border-white/10 bg-[#1b1612]">
+      <motion.header
+        className="border-b border-white/10 bg-[#1b1612]"
+        initial={{ opacity: 0, y: -12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, ease: EASE_OUT }}
+      >
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-5 sm:px-8">
           <Link href="/" className="text-2xl font-black">
             Pizza<span className="text-orange-500">Hub</span>
@@ -819,29 +854,51 @@ export default function AdminAnalyticsPage() {
             </button>
           </div>
         </div>
-      </header>
+      </motion.header>
 
       <div className="mx-auto max-w-7xl px-5 py-12 sm:px-8 lg:py-16">
         {/* Page heading */}
-        <section>
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-orange-400">
+        <motion.section
+          initial="hidden"
+          animate="visible"
+          variants={staggerContainerVariants}
+        >
+          <motion.p
+            variants={fadeUpVariants}
+            className="text-xs font-bold uppercase tracking-[0.2em] text-orange-400"
+          >
             Admin workspace
-          </p>
+          </motion.p>
 
-          <h1 className="mt-3 text-3xl font-black sm:text-4xl">
+          <motion.h1
+            variants={fadeUpVariants}
+            className="mt-3 text-3xl font-black sm:text-4xl"
+          >
             Analytics overview
-          </h1>
+          </motion.h1>
 
-          <p className="mt-3 max-w-2xl text-sm leading-6 text-stone-400">
+          <motion.p
+            variants={fadeUpVariants}
+            className="mt-3 max-w-2xl text-sm leading-6 text-stone-400"
+          >
             Platform-wide counts for accounts, menu items, orders, and
             paid vendor subscriptions, plus the last six months of
             subscription revenue.
-          </p>
-        </section>
+          </motion.p>
+        </motion.section>
 
+        <AnimatePresence mode="wait" initial={false}>
         {/* Loading skeleton */}
-        {loading && (
-          <div aria-busy="true" className="mt-10">
+        {loading ? (
+          <motion.div
+            key="loading"
+            aria-busy="true"
+            className="mt-10"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+          >
             <p role="status" className="sr-only">
               Loading admin analytics...
             </p>
@@ -877,13 +934,16 @@ export default function AdminAnalyticsPage() {
                 </div>
               ))}
             </div>
-          </div>
-        )}
-
-        {/* Error */}
-        {!loading && error && (
-          <div
+          </motion.div>
+        ) : error ? (
+          /* Error */
+          <motion.div
+            key="error"
             role="alert"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.3, ease: EASE_OUT }}
             className="mt-10 rounded-2xl border border-red-400/20 bg-red-400/[0.08] px-6 py-12 text-center"
           >
             <div className="text-4xl">{unauthorized ? "🔒" : "⚠️"}</div>
@@ -915,21 +975,32 @@ export default function AdminAnalyticsPage() {
                 </Link>
               )}
             </div>
-          </div>
-        )}
-
-        {/* Analytics content */}
-        {!loading && !error && (
+          </motion.div>
+        ) : (
+        /* Analytics content */
+        <motion.div
+          key="content"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.25 }}
+        >
           <>
             {/* KPI cards */}
-            <section
+            <motion.section
               aria-label="Platform key metrics"
               className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"
+              initial="hidden"
+              animate="visible"
+              variants={staggerContainerVariants}
             >
               {kpis.map((kpi) => (
-                <article
+                <motion.article
                   key={kpi.label}
-                  className="rounded-2xl border border-white/10 bg-[#1e1915] p-5 transition hover:border-orange-400/30 sm:p-6"
+                  variants={fadeUpVariants}
+                  whileHover={{ y: -4 }}
+                  transition={{ duration: 0.2, ease: EASE_OUT }}
+                  className="rounded-2xl border border-white/10 bg-[#1e1915] p-5 transition-colors hover:border-orange-400/30 sm:p-6"
                 >
                   <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-stone-500">
                     <span
@@ -946,14 +1017,17 @@ export default function AdminAnalyticsPage() {
                   <p className="mt-2 text-xs text-stone-400">
                     {kpi.hint}
                   </p>
-                </article>
+                </motion.article>
               ))}
-            </section>
+            </motion.section>
 
             {/* Charts */}
-            <section
+            <motion.section
               aria-label="Analytics charts"
               className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2"
+              initial={{ opacity: 0, y: 25 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.55, delay: 0.15, ease: EASE_OUT }}
             >
               {/* Monthly revenue */}
               <article className="rounded-2xl border border-white/10 bg-[#1e1915] p-5 sm:p-6 lg:col-span-2">
@@ -1158,9 +1232,11 @@ export default function AdminAnalyticsPage() {
                   )}
                 </div>
               </article>
-            </section>
+            </motion.section>
           </>
+        </motion.div>
         )}
+        </AnimatePresence>
       </div>
     </main>
   );

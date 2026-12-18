@@ -3,9 +3,15 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
+import { AnimatePresence, motion } from "motion/react";
 import AccountNavLink from "@/components/AccountNavLink";
 import { formatPrice } from "@/lib/format";
 import { API_URL } from "@/lib/api-config";
+import {
+  EASE_OUT,
+  fadeUpVariants,
+  staggerContainerVariants,
+} from "@/lib/motion";
 
 type MenuItem = {
   _id?: string;
@@ -218,27 +224,45 @@ export default function MenuPage() {
       <section className="relative overflow-hidden border-b border-white/[0.07] bg-[#201811]">
         <div className="absolute -right-20 -top-40 h-96 w-96 rounded-full bg-orange-600/10 blur-[100px]" />
 
-        <div className="relative mx-auto max-w-7xl px-5 py-16 sm:px-8 sm:py-20 lg:px-10">
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-orange-400">
+        <motion.div
+          className="relative mx-auto max-w-7xl px-5 py-16 sm:px-8 sm:py-20 lg:px-10"
+          initial="hidden"
+          animate="visible"
+          variants={staggerContainerVariants}
+        >
+          <motion.p
+            variants={fadeUpVariants}
+            className="text-xs font-bold uppercase tracking-[0.2em] text-orange-400"
+          >
             Discover something delicious
-          </p>
+          </motion.p>
 
-          <h1 className="mt-4 text-4xl font-black sm:text-5xl lg:text-6xl">
+          <motion.h1
+            variants={fadeUpVariants}
+            className="mt-4 text-4xl font-black sm:text-5xl lg:text-6xl"
+          >
             Explore our <span className="text-orange-500">menu.</span>
-          </h1>
+          </motion.h1>
 
-          <p className="mt-5 max-w-xl text-sm leading-7 text-stone-400 sm:text-base">
+          <motion.p
+            variants={fadeUpVariants}
+            className="mt-5 max-w-xl text-sm leading-7 text-stone-400 sm:text-base"
+          >
             Find your favorite flavors, explore different creations,
             and discover your next perfect pizza.
-          </p>
-        </div>
+          </motion.p>
+        </motion.div>
       </section>
 
       {/* Menu content */}
       <section className="mx-auto max-w-7xl px-5 py-14 sm:px-8 lg:px-10">
         {/* Filters */}
-        <form
+        <motion.form
           onSubmit={handleFilter}
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.2 }}
+          transition={{ duration: 0.5, ease: EASE_OUT }}
           className="rounded-2xl border border-white/[0.08] bg-[#201a15] p-5 sm:p-7"
         >
           <div className="mb-6">
@@ -326,22 +350,28 @@ export default function MenuPage() {
           </div>
 
           <div className="mt-6 flex flex-wrap gap-3">
-            <button
+            <motion.button
               type="submit"
-              className="rounded-full bg-orange-500 px-7 py-3 text-sm font-bold transition hover:bg-orange-600"
+              whileHover={{ y: -2 }}
+              whileTap={{ scale: 0.98 }}
+              transition={{ duration: 0.18, ease: EASE_OUT }}
+              className="rounded-full bg-orange-500 px-7 py-3 text-sm font-bold transition-colors hover:bg-orange-600"
             >
               Apply filters →
-            </button>
+            </motion.button>
 
-            <button
+            <motion.button
               type="button"
               onClick={clearFilters}
-              className="rounded-full border border-white/15 px-7 py-3 text-sm font-bold text-stone-300 transition hover:border-orange-400 hover:text-orange-400"
+              whileHover={{ y: -2 }}
+              whileTap={{ scale: 0.98 }}
+              transition={{ duration: 0.18, ease: EASE_OUT }}
+              className="rounded-full border border-white/15 px-7 py-3 text-sm font-bold text-stone-300 transition-colors hover:border-orange-400 hover:text-orange-400"
             >
               Clear filters
-            </button>
+            </motion.button>
           </div>
-        </form>
+        </motion.form>
 
         {/* Results heading */}
         <div className="mt-12 flex flex-wrap items-center justify-between gap-3">
@@ -352,132 +382,168 @@ export default function MenuPage() {
             </p>
           </div>
 
-          {!loading && (
-            <p className="text-sm text-stone-400">
-              {items.length} {items.length === 1 ? "item" : "items"} found
-            </p>
-          )}
+          <AnimatePresence mode="wait" initial={false}>
+            {!loading && (
+              <motion.p
+                key={`${items.length}-${JSON.stringify(appliedFilters)}`}
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.2, ease: EASE_OUT }}
+                className="text-sm text-stone-400"
+              >
+                {items.length} {items.length === 1 ? "item" : "items"} found
+              </motion.p>
+            )}
+          </AnimatePresence>
         </div>
 
-        {/* Loading */}
-        {loading && (
-          <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {[1, 2, 3, 4, 5, 6].map((item) => (
-              <div
-                key={item}
-                className="h-80 animate-pulse rounded-2xl bg-white/[0.05]"
-              />
-            ))}
-          </div>
-        )}
-
-        {/* Error */}
-        {!loading && error && (
-          <div className="mt-8 rounded-2xl border border-red-400/20 bg-red-400/10 p-7 text-center">
-            <p className="font-semibold text-red-300">{error}</p>
-            <button
-              onClick={() =>
-                setAppliedFilters({ ...appliedFilters })
-              }
-              className="mt-4 text-sm font-bold text-orange-400 hover:text-orange-300"
+        <AnimatePresence mode="wait" initial={false}>
+          {/* Loading */}
+          {loading ? (
+            <motion.div
+              key="loading"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3"
             >
-              Try again
-            </button>
-          </div>
-        )}
+              {[1, 2, 3, 4, 5, 6].map((item) => (
+                <div
+                  key={item}
+                  className="h-80 animate-pulse rounded-2xl bg-white/[0.05]"
+                />
+              ))}
+            </motion.div>
+          ) : error ? (
+            /* Error */
+            <motion.div
+              key="error"
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.3, ease: EASE_OUT }}
+              className="mt-8 rounded-2xl border border-red-400/20 bg-red-400/10 p-7 text-center"
+            >
+              <p className="font-semibold text-red-300">{error}</p>
+              <button
+                onClick={() =>
+                  setAppliedFilters({ ...appliedFilters })
+                }
+                className="mt-4 text-sm font-bold text-orange-400 transition-colors hover:text-orange-300"
+              >
+                Try again
+              </button>
+            </motion.div>
+          ) : items.length > 0 ? (
+            /* Menu cards */
+            <motion.div
+              key={`grid-${appliedFilters.category}-${appliedFilters.location}-${appliedFilters.search}-${appliedFilters.sort}`}
+              initial="hidden"
+              animate="visible"
+              exit={{ opacity: 0, transition: { duration: 0.15 } }}
+              variants={staggerContainerVariants}
+              className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3"
+            >
+              {items.map((item, index) => {
+                const image =
+                  item.imageUrl || item.image || item.photoUrl;
 
-        {/* Menu cards */}
-        {!loading && !error && items.length > 0 && (
-          <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {items.map((item, index) => {
-              const image =
-                item.imageUrl || item.image || item.photoUrl;
+                const itemId = item._id || item.id;
 
-              const itemId = item._id || item.id;
+                return (
+                  <motion.article
+                    key={item._id || item.id || `${item.name}-${index}`}
+                    variants={fadeUpVariants}
+                    whileHover={{ y: -8 }}
+                    transition={{ duration: 0.25, ease: EASE_OUT }}
+                    className="group overflow-hidden rounded-2xl border border-white/[0.08] bg-[#211a15] transition-colors duration-300 hover:border-orange-400/30"
+                  >
+                    <div className="relative flex h-60 items-center justify-center overflow-hidden bg-[#332419]">
+                      {image ? (
+                        <img
+                          src={image}
+                          alt={item.name}
+                          loading="lazy"
+                          className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                        />
+                      ) : (
+                        <span className="text-8xl transition duration-500 group-hover:scale-110">
+                          🍕
+                        </span>
+                      )}
 
-              return (
-                <article
-                  key={item._id || item.id || `${item.name}-${index}`}
-                  className="group overflow-hidden rounded-2xl border border-white/[0.08] bg-[#211a15] transition duration-300 hover:-translate-y-2 hover:border-orange-400/30"
-                >
-                  <div className="relative flex h-60 items-center justify-center overflow-hidden bg-[#332419]">
-                    {image ? (
-                      <img
-                        src={image}
-                        alt={item.name}
-                        loading="lazy"
-                        className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                      />
-                    ) : (
-                      <span className="text-8xl transition duration-500 group-hover:scale-110">
-                        🍕
-                      </span>
-                    )}
-
-                    {item.category && (
-                      <span className="absolute left-4 top-4 rounded-full bg-[#15110e]/90 px-3 py-1.5 text-xs font-semibold text-orange-300">
-                        {item.category}
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="p-6">
-                    <h3 className="text-xl font-bold transition group-hover:text-orange-400">
-                      {item.name}
-                    </h3>
-
-                    <p className="mt-2 min-h-12 text-sm leading-6 text-stone-400">
-                      {item.description ||
-                        "A delicious creation waiting to be discovered."}
-                    </p>
-
-                    {item.location && (
-                      <p className="mt-3 text-xs text-stone-500">
-                        📍 {item.location}
-                      </p>
-                    )}
-
-                    <div className="mt-5 flex items-center justify-between border-t border-white/10 pt-5">
-                      <p className="text-xl font-black text-orange-400">
-                        {formatPrice(item.price)}
-                      </p>
-
-                      <Link
-                        href={itemId ? `/menu/${itemId}` : "/menu"}
-                        className="rounded-full border border-white/15 px-4 py-2 text-xs font-bold transition hover:border-orange-400 hover:bg-orange-500"
-                      >
-                        View &amp; order →
-                      </Link>
+                      {item.category && (
+                        <span className="absolute left-4 top-4 rounded-full bg-[#15110e]/90 px-3 py-1.5 text-xs font-semibold text-orange-300">
+                          {item.category}
+                        </span>
+                      )}
                     </div>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        )}
 
-        {/* Empty state */}
-        {!loading && !error && items.length === 0 && (
-          <div className="mt-8 rounded-2xl border border-dashed border-white/10 bg-[#201a15] px-6 py-16 text-center">
-            <span className="text-6xl">🍕</span>
+                    <div className="p-6">
+                      <h3 className="text-xl font-bold transition-colors group-hover:text-orange-400">
+                        {item.name}
+                      </h3>
 
-            <h3 className="mt-5 text-2xl font-bold">
-              No pizzas found
-            </h3>
+                      <p className="mt-2 min-h-12 text-sm leading-6 text-stone-400">
+                        {item.description ||
+                          "A delicious creation waiting to be discovered."}
+                      </p>
 
-            <p className="mx-auto mt-3 max-w-md text-sm leading-7 text-stone-400">
-              There are currently no approved menu items matching
-              your selection. Try different filters or check back later.
-            </p>
+                      {item.location && (
+                        <p className="mt-3 text-xs text-stone-500">
+                          📍 {item.location}
+                        </p>
+                      )}
 
-            <button
-              onClick={clearFilters}
-              className="mt-7 rounded-full bg-orange-500 px-6 py-3 text-sm font-bold transition hover:bg-orange-600"
+                      <div className="mt-5 flex items-center justify-between border-t border-white/10 pt-5">
+                        <p className="text-xl font-black text-orange-400">
+                          {formatPrice(item.price)}
+                        </p>
+
+                        <Link
+                          href={itemId ? `/menu/${itemId}` : "/menu"}
+                          className="rounded-full border border-white/15 px-4 py-2 text-xs font-bold transition-colors hover:border-orange-400 hover:bg-orange-500"
+                        >
+                          View &amp; order →
+                        </Link>
+                      </div>
+                    </div>
+                  </motion.article>
+                );
+              })}
+            </motion.div>
+          ) : (
+            /* Empty state */
+            <motion.div
+              key="empty"
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.3, ease: EASE_OUT }}
+              className="mt-8 rounded-2xl border border-dashed border-white/10 bg-[#201a15] px-6 py-16 text-center"
             >
-              Clear all filters
-            </button>
-          </div>
-        )}
+              <span className="text-6xl">🍕</span>
+
+              <h3 className="mt-5 text-2xl font-bold">
+                No pizzas found
+              </h3>
+
+              <p className="mx-auto mt-3 max-w-md text-sm leading-7 text-stone-400">
+                There are currently no approved menu items matching
+                your selection. Try different filters or check back later.
+              </p>
+
+              <button
+                onClick={clearFilters}
+                className="mt-7 rounded-full bg-orange-500 px-6 py-3 text-sm font-bold transition-colors hover:bg-orange-600"
+              >
+                Clear all filters
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </section>
 
       {/* Footer */}

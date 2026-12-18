@@ -3,8 +3,16 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { AnimatePresence, motion } from "motion/react";
 import AccountNavLink from "@/components/AccountNavLink";
+import Reveal from "@/components/Reveal";
 import { API_URL } from "@/lib/api-config";
+import {
+  EASE_OUT,
+  fadeUpVariants,
+  staggerContainerVariants,
+  viewportOnce,
+} from "@/lib/motion";
 
 type MenuItem = {
   _id?: string;
@@ -216,42 +224,68 @@ export default function HomePage() {
       >
         <div className="absolute -left-40 top-20 h-96 w-96 rounded-full bg-orange-600/10 blur-[120px]" />
 
-        <div className="relative z-10">
-          <div className="inline-flex items-center gap-2 rounded-full border border-orange-400/20 bg-orange-400/10 px-4 py-2 text-xs font-semibold uppercase tracking-[0.18em] text-orange-300">
+        <motion.div
+          className="relative z-10"
+          initial="hidden"
+          animate="visible"
+          variants={staggerContainerVariants}
+        >
+          <motion.div
+            variants={fadeUpVariants}
+            className="inline-flex items-center gap-2 rounded-full border border-orange-400/20 bg-orange-400/10 px-4 py-2 text-xs font-semibold uppercase tracking-[0.18em] text-orange-300"
+          >
             <span className="h-2 w-2 rounded-full bg-orange-400" />
             A little happiness in every slice
-          </div>
+          </motion.div>
 
-          <h1 className="mt-8 max-w-2xl text-5xl leading-[1.08] font-black tracking-tight sm:text-6xl lg:text-[76px]">
+          <motion.h1
+            variants={fadeUpVariants}
+            className="mt-8 max-w-2xl text-5xl leading-[1.08] font-black tracking-tight sm:text-6xl lg:text-[76px]"
+          >
             Good food.
             <br />
             Great mood.
             <br />
             <span className="text-orange-500">PizzaHub.</span>
-          </h1>
+          </motion.h1>
 
-          <p className="mt-7 max-w-lg text-base leading-8 text-stone-400 sm:text-lg">
+          <motion.p
+            variants={fadeUpVariants}
+            className="mt-7 max-w-lg text-base leading-8 text-stone-400 sm:text-lg"
+          >
             From classic favorites to bold new flavors, discover
             delicious pizzas made for sharing unforgettable moments.
-          </p>
+          </motion.p>
 
-          <div className="mt-9 flex flex-wrap gap-4">
-            <a
+          <motion.div
+            variants={fadeUpVariants}
+            className="mt-9 flex flex-wrap gap-4"
+          >
+            <motion.a
               href="#featured"
-              className="rounded-full bg-orange-500 px-7 py-4 text-sm font-bold text-white shadow-lg shadow-orange-950/40 transition hover:-translate-y-1 hover:bg-orange-600"
+              whileHover={{ y: -4 }}
+              whileTap={{ scale: 0.98 }}
+              transition={{ duration: 0.2, ease: EASE_OUT }}
+              className="rounded-full bg-orange-500 px-7 py-4 text-sm font-bold text-white shadow-lg shadow-orange-950/40 transition-colors hover:bg-orange-600"
             >
               Explore our menu <span className="ml-2">→</span>
-            </a>
+            </motion.a>
 
-            <a
+            <motion.a
               href="#why-us"
-              className="rounded-full border border-white/15 px-7 py-4 text-sm font-bold text-white transition hover:border-orange-400 hover:text-orange-400"
+              whileHover={{ y: -4 }}
+              whileTap={{ scale: 0.98 }}
+              transition={{ duration: 0.2, ease: EASE_OUT }}
+              className="rounded-full border border-white/15 px-7 py-4 text-sm font-bold text-white transition-colors hover:border-orange-400 hover:text-orange-400"
             >
               Discover PizzaHub
-            </a>
-          </div>
+            </motion.a>
+          </motion.div>
 
-          <div className="mt-12 flex flex-wrap gap-7 border-t border-white/10 pt-7">
+          <motion.div
+            variants={fadeUpVariants}
+            className="mt-12 flex flex-wrap gap-7 border-t border-white/10 pt-7"
+          >
             <div>
               <p className="font-bold text-white">Freshly made</p>
               <p className="mt-1 text-xs text-stone-500">Prepared with care</p>
@@ -264,16 +298,27 @@ export default function HomePage() {
               <p className="font-bold text-white">Made for sharing</p>
               <p className="mt-1 text-xs text-stone-500">Good times start here</p>
             </div>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
 
-        <div className="relative z-10 py-6 lg:py-0">
+        <motion.div
+          className="relative z-10 py-6 lg:py-0"
+          initial={{ opacity: 0, scale: 0.94, y: 20 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          transition={{ duration: 0.8, delay: 0.15, ease: EASE_OUT }}
+        >
           <PizzaIllustration />
-        </div>
+        </motion.div>
       </section>
 
       {/* Intro strip */}
-      <section className="border-y border-white/[0.07] bg-[#1d1712]">
+      <motion.section
+        className="border-y border-white/[0.07] bg-[#1d1712]"
+        initial={{ opacity: 0 }}
+        whileInView={{ opacity: 1 }}
+        viewport={viewportOnce}
+        transition={{ duration: 0.5, ease: EASE_OUT }}
+      >
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-12 gap-y-5 px-5 py-7 text-center sm:px-8 lg:justify-between lg:px-10">
           <p className="text-sm font-semibold text-stone-300">
             <span className="mr-2 text-orange-400">✦</span>
@@ -288,14 +333,14 @@ export default function HomePage() {
             Enjoy every bite
           </p>
         </div>
-      </section>
+      </motion.section>
 
       {/* Categories */}
       <section
         id="categories"
         className="mx-auto max-w-7xl px-5 py-24 sm:px-8 lg:px-10"
       >
-        <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
+        <Reveal className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-orange-400">
               Explore flavors
@@ -310,21 +355,30 @@ export default function HomePage() {
 
           <a
             href="#featured"
-            className="text-sm font-bold text-orange-400 transition hover:text-orange-300"
+            className="text-sm font-bold text-orange-400 transition-colors hover:text-orange-300"
           >
             Explore menu <span className="ml-1">→</span>
           </a>
-        </div>
+        </Reveal>
 
         {categories.length > 0 ? (
-          <div className="mt-10 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+          <motion.div
+            className="mt-10 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6"
+            initial="hidden"
+            whileInView="visible"
+            viewport={viewportOnce}
+            variants={staggerContainerVariants}
+          >
             {categories.map((category) => (
-              <a
+              <motion.a
                 key={category}
                 href="#featured"
-                className="group rounded-2xl border border-white/[0.08] bg-[#1e1915] p-6 text-center transition hover:-translate-y-1 hover:border-orange-400/40 hover:bg-[#282019]"
+                variants={fadeUpVariants}
+                whileHover={{ y: -6 }}
+                transition={{ duration: 0.2, ease: EASE_OUT }}
+                className="group rounded-2xl border border-white/[0.08] bg-[#1e1915] p-6 text-center transition-colors hover:border-orange-400/40 hover:bg-[#282019]"
               >
-                <span className="text-4xl transition group-hover:scale-110">
+                <span className="inline-block text-4xl transition-transform duration-300 group-hover:scale-110">
                   {getCategoryIcon(category)}
                 </span>
                 <p className="mt-4 text-sm font-bold text-white">
@@ -333,11 +387,11 @@ export default function HomePage() {
                 <p className="mt-1 text-xs text-stone-500">
                   Discover flavor
                 </p>
-              </a>
+              </motion.a>
             ))}
-          </div>
+          </motion.div>
         ) : (
-          <div className="mt-10 rounded-2xl border border-dashed border-white/10 bg-[#1e1915] px-6 py-10 text-center">
+          <Reveal className="mt-10 rounded-2xl border border-dashed border-white/10 bg-[#1e1915] px-6 py-10 text-center">
             <span className="text-3xl">🍕</span>
             <p className="mt-3 font-semibold text-white">
               New flavors are on the way
@@ -345,7 +399,7 @@ export default function HomePage() {
             <p className="mt-2 text-sm text-stone-500">
               Our categories will appear here as vendors publish their menus.
             </p>
-          </div>
+          </Reveal>
         )}
       </section>
 
@@ -355,7 +409,7 @@ export default function HomePage() {
         className="border-y border-white/[0.07] bg-[#1b1612] py-24"
       >
         <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
-          <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
+          <Reveal className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.2em] text-orange-400">
                 Made to be loved
@@ -371,99 +425,134 @@ export default function HomePage() {
             <span className="text-sm text-stone-500">
               Showing up to 6 menu items
             </span>
-          </div>
+          </Reveal>
 
-          {error && (
-            <div className="mt-10 rounded-xl border border-red-400/20 bg-red-400/10 p-5 text-sm text-red-300">
-              {error} Please make sure the PizzaHub server is running.
-            </div>
-          )}
-
-          {loading ? (
-            <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {[1, 2, 3, 4, 5, 6].map((item) => (
-                <div
-                  key={item}
-                  className="h-80 animate-pulse rounded-2xl border border-white/5 bg-white/[0.04]"
-                />
-              ))}
-            </div>
-          ) : featuredItems.length > 0 ? (
-            <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {featuredItems.map((item, index) => {
-                const image = item.imageUrl || item.image || item.photoUrl;
-
-                return (
-                  <article
-                    key={item._id || item.id || `${item.name}-${index}`}
-                    className="group overflow-hidden rounded-2xl border border-white/[0.08] bg-[#241d17] transition duration-300 hover:-translate-y-2 hover:border-orange-400/30"
-                  >
-                    <div className="relative flex h-56 items-center justify-center overflow-hidden bg-[#302319]">
-                      {image ? (
-                        <img
-                          src={image}
-                          alt={item.name}
-                          loading="lazy"
-                          className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                        />
-                      ) : (
-                        <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#49301d] to-[#251a13]">
-                          <span className="text-7xl transition duration-500 group-hover:scale-110">
-                            🍕
-                          </span>
-                        </div>
-                      )}
-
-                      {item.category && (
-                        <span className="absolute left-4 top-4 rounded-full bg-[#15110e]/90 px-3 py-1.5 text-xs font-semibold text-orange-300 backdrop-blur">
-                          {item.category}
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="p-6">
-                      <h3 className="text-xl font-bold transition group-hover:text-orange-400">
-                        {item.name}
-                      </h3>
-
-                      <p className="mt-2 min-h-12 text-sm leading-6 text-stone-400">
-                        {item.description || "A delicious creation waiting to be discovered."}
-                      </p>
-
-                      <div className="mt-5 flex items-center justify-between border-t border-white/10 pt-5">
-                        <p className="text-xl font-black text-orange-400">
-                          {formatPrice(item.price)}
-                        </p>
-                        <a
-                          href="/login"
-                          className="rounded-full border border-white/15 px-4 py-2 text-xs font-bold transition hover:border-orange-400 hover:bg-orange-500 hover:text-white"
-                        >
-                          Order now →
-                        </a>
-                      </div>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="mt-12 rounded-2xl border border-dashed border-white/10 bg-[#241d17] px-6 py-14 text-center">
-              <span className="text-5xl">🍕</span>
-              <h3 className="mt-5 text-xl font-bold">
-                Delicious pizzas are coming soon!
-              </h3>
-              <p className="mx-auto mt-3 max-w-md text-sm leading-7 text-stone-400">
-                Our kitchens are getting ready. Approved and active menu
-                items from PizzaHub vendors will appear here.
-              </p>
-              <a
-                href="/login"
-                className="mt-7 inline-flex rounded-full bg-orange-500 px-6 py-3 text-sm font-bold transition hover:bg-orange-600"
+          <AnimatePresence initial={false}>
+            {error && (
+              <motion.div
+                key="error"
+                initial={{ opacity: 0, y: -8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.3, ease: EASE_OUT }}
+                className="mt-10 rounded-xl border border-red-400/20 bg-red-400/10 p-5 text-sm text-red-300"
               >
-                Join PizzaHub
-              </a>
-            </div>
-          )}
+                {error} Please make sure the PizzaHub server is running.
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          <AnimatePresence mode="wait" initial={false}>
+            {loading ? (
+              <motion.div
+                key="loading"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.25 }}
+                className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3"
+              >
+                {[1, 2, 3, 4, 5, 6].map((item) => (
+                  <div
+                    key={item}
+                    className="h-80 animate-pulse rounded-2xl border border-white/5 bg-white/[0.04]"
+                  />
+                ))}
+              </motion.div>
+            ) : featuredItems.length > 0 ? (
+              <motion.div
+                key="grid"
+                className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3"
+                initial="hidden"
+                whileInView="visible"
+                viewport={viewportOnce}
+                variants={staggerContainerVariants}
+              >
+                {featuredItems.map((item, index) => {
+                  const image = item.imageUrl || item.image || item.photoUrl;
+
+                  return (
+                    <motion.article
+                      key={item._id || item.id || `${item.name}-${index}`}
+                      variants={fadeUpVariants}
+                      whileHover={{ y: -8 }}
+                      transition={{ duration: 0.25, ease: EASE_OUT }}
+                      className="group overflow-hidden rounded-2xl border border-white/[0.08] bg-[#241d17] transition-colors duration-300 hover:border-orange-400/30"
+                    >
+                      <div className="relative flex h-56 items-center justify-center overflow-hidden bg-[#302319]">
+                        {image ? (
+                          <img
+                            src={image}
+                            alt={item.name}
+                            loading="lazy"
+                            className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                          />
+                        ) : (
+                          <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#49301d] to-[#251a13]">
+                            <span className="text-7xl transition duration-500 group-hover:scale-110">
+                              🍕
+                            </span>
+                          </div>
+                        )}
+
+                        {item.category && (
+                          <span className="absolute left-4 top-4 rounded-full bg-[#15110e]/90 px-3 py-1.5 text-xs font-semibold text-orange-300 backdrop-blur">
+                            {item.category}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="p-6">
+                        <h3 className="text-xl font-bold transition-colors group-hover:text-orange-400">
+                          {item.name}
+                        </h3>
+
+                        <p className="mt-2 min-h-12 text-sm leading-6 text-stone-400">
+                          {item.description || "A delicious creation waiting to be discovered."}
+                        </p>
+
+                        <div className="mt-5 flex items-center justify-between border-t border-white/10 pt-5">
+                          <p className="text-xl font-black text-orange-400">
+                            {formatPrice(item.price)}
+                          </p>
+                          <a
+                            href="/login"
+                            className="rounded-full border border-white/15 px-4 py-2 text-xs font-bold transition-colors hover:border-orange-400 hover:bg-orange-500 hover:text-white"
+                          >
+                            Order now →
+                          </a>
+                        </div>
+                      </div>
+                    </motion.article>
+                  );
+                })}
+              </motion.div>
+            ) : (
+              <motion.div
+                key="empty"
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.35, ease: EASE_OUT }}
+                className="mt-12 rounded-2xl border border-dashed border-white/10 bg-[#241d17] px-6 py-14 text-center"
+              >
+                <span className="text-5xl">🍕</span>
+                <h3 className="mt-5 text-xl font-bold">
+                  Delicious pizzas are coming soon!
+                </h3>
+                <p className="mx-auto mt-3 max-w-md text-sm leading-7 text-stone-400">
+                  Our kitchens are getting ready. Approved and active menu
+                  items from PizzaHub vendors will appear here.
+                </p>
+                <a
+                  href="/login"
+                  className="mt-7 inline-flex rounded-full bg-orange-500 px-6 py-3 text-sm font-bold transition-colors hover:bg-orange-600"
+                >
+                  Join PizzaHub
+                </a>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </section>
 
@@ -472,7 +561,7 @@ export default function HomePage() {
         id="why-us"
         className="mx-auto max-w-7xl px-5 py-24 sm:px-8 lg:px-10"
       >
-        <div className="mx-auto max-w-2xl text-center">
+        <Reveal className="mx-auto max-w-2xl text-center">
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-orange-400">
             The PizzaHub difference
           </p>
@@ -483,10 +572,21 @@ export default function HomePage() {
             We make discovering your next favorite meal simple, enjoyable,
             and delicious.
           </p>
-        </div>
+        </Reveal>
 
-        <div className="mt-14 grid gap-6 md:grid-cols-3">
-          <div className="rounded-2xl border border-white/[0.08] bg-[#1e1915] p-8 transition hover:border-orange-400/30">
+        <motion.div
+          className="mt-14 grid gap-6 md:grid-cols-3"
+          initial="hidden"
+          whileInView="visible"
+          viewport={viewportOnce}
+          variants={staggerContainerVariants}
+        >
+          <motion.div
+            variants={fadeUpVariants}
+            whileHover={{ y: -6 }}
+            transition={{ duration: 0.25, ease: EASE_OUT }}
+            className="rounded-2xl border border-white/[0.08] bg-[#1e1915] p-8 transition-colors hover:border-orange-400/30"
+          >
             <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-orange-500/10 text-3xl">
               🥬
             </div>
@@ -496,9 +596,14 @@ export default function HomePage() {
             <p className="mt-3 text-sm leading-7 text-stone-400">
               Discover menu creations made with care by our PizzaHub vendors.
             </p>
-          </div>
+          </motion.div>
 
-          <div className="rounded-2xl border border-white/[0.08] bg-[#1e1915] p-8 transition hover:border-orange-400/30">
+          <motion.div
+            variants={fadeUpVariants}
+            whileHover={{ y: -6 }}
+            transition={{ duration: 0.25, ease: EASE_OUT }}
+            className="rounded-2xl border border-white/[0.08] bg-[#1e1915] p-8 transition-colors hover:border-orange-400/30"
+          >
             <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-orange-500/10 text-3xl">
               ❤️
             </div>
@@ -509,9 +614,14 @@ export default function HomePage() {
               Explore different categories and discover flavors that match
               your cravings.
             </p>
-          </div>
+          </motion.div>
 
-          <div className="rounded-2xl border border-white/[0.08] bg-[#1e1915] p-8 transition hover:border-orange-400/30">
+          <motion.div
+            variants={fadeUpVariants}
+            whileHover={{ y: -6 }}
+            transition={{ duration: 0.25, ease: EASE_OUT }}
+            className="rounded-2xl border border-white/[0.08] bg-[#1e1915] p-8 transition-colors hover:border-orange-400/30"
+          >
             <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-orange-500/10 text-3xl">
               📦
             </div>
@@ -522,23 +632,29 @@ export default function HomePage() {
               Find your favorite pizza and place your order through one
               convenient platform.
             </p>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       </section>
 
       {/* How it works */}
       <section className="border-y border-white/[0.07] bg-[#201811] py-24">
         <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
-          <div className="text-center">
+          <Reveal className="text-center">
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-orange-400">
               Easy as one, two, three
             </p>
             <h2 className="mt-3 text-3xl font-black sm:text-4xl">
               Your pizza journey starts here.
             </h2>
-          </div>
+          </Reveal>
 
-          <div className="mt-14 grid gap-10 md:grid-cols-3">
+          <motion.div
+            className="mt-14 grid gap-10 md:grid-cols-3"
+            initial="hidden"
+            whileInView="visible"
+            viewport={viewportOnce}
+            variants={staggerContainerVariants}
+          >
             {[
               {
                 number: "01",
@@ -562,7 +678,11 @@ export default function HomePage() {
                   "Look forward to your delicious meal and enjoy every bite.",
               },
             ].map((step) => (
-              <div key={step.number} className="relative text-center">
+              <motion.div
+                key={step.number}
+                variants={fadeUpVariants}
+                className="relative text-center"
+              >
                 <p className="text-sm font-black tracking-[0.2em] text-orange-500">
                   {step.number}
                 </p>
@@ -573,15 +693,15 @@ export default function HomePage() {
                 <p className="mx-auto mt-3 max-w-xs text-sm leading-7 text-stone-400">
                   {step.description}
                 </p>
-              </div>
+              </motion.div>
             ))}
-          </div>
+          </motion.div>
         </div>
       </section>
 
       {/* Final CTA */}
       <section className="px-5 py-24 sm:px-8 lg:px-10">
-        <div className="relative mx-auto max-w-7xl overflow-hidden rounded-[32px] bg-gradient-to-br from-orange-600 to-orange-800 px-7 py-16 text-center sm:px-12">
+        <Reveal className="relative mx-auto max-w-7xl overflow-hidden rounded-[32px] bg-gradient-to-br from-orange-600 to-orange-800 px-7 py-16 text-center sm:px-12">
           <div className="absolute -right-20 -top-32 h-80 w-80 rounded-full border-[40px] border-white/10" />
           <div className="absolute -bottom-40 -left-20 h-80 w-80 rounded-full border-[40px] border-white/10" />
 
@@ -596,14 +716,17 @@ export default function HomePage() {
               Become part of PizzaHub and discover a world of delicious
               possibilities.
             </p>
-            <a
+            <motion.a
               href="/login"
-              className="mt-8 inline-flex rounded-full bg-white px-8 py-4 text-sm font-black text-orange-700 transition hover:-translate-y-1 hover:bg-orange-50"
+              whileHover={{ y: -4 }}
+              whileTap={{ scale: 0.98 }}
+              transition={{ duration: 0.2, ease: EASE_OUT }}
+              className="mt-8 inline-flex rounded-full bg-white px-8 py-4 text-sm font-black text-orange-700 shadow-xl shadow-orange-950/20 transition-colors hover:bg-orange-50"
             >
               Get started today →
-            </a>
+            </motion.a>
           </div>
-        </div>
+        </Reveal>
       </section>
 
       {/* Footer */}
