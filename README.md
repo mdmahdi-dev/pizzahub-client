@@ -75,6 +75,7 @@ The frontend is a fully client-rendered application experience on top of Next.js
 | HTTP | Native `fetch` | Client-side requests to the Express API and Better Auth |
 | Animation | Motion `15.0.3` (`motion/react`) | Shared variants, scroll reveals, presence transitions, and hover feedback |
 | Linting | ESLint `^10` | `eslint-config-next` `16.5.1` |
+| Testing | Vitest `^4.1.12`, React Testing Library `^16.3.3`, jsdom `^27.4.0` | Component and route-guard tests with mocked Better Auth, Next.js navigation, and `fetch` |
 | Companion backend | Express 5, MongoDB, `jose`, Stripe SDK, Multer, ImgBB | Separate repository at `../pizzahub-server` |
 
 ## Installation and Local Development
@@ -636,10 +637,24 @@ Animations use short durations and the shared ease-out curve, avoid bounce/spin 
 | `npm run build` | Create an optimized production build and run TypeScript checking |
 | `npm start` | Serve the production build |
 | `npm run lint` | Run ESLint with the Next.js configuration |
+| `npm test` | Run the Vitest test suite once in jsdom |
+| `npm run test:watch` | Run Vitest in watch mode while developing |
+
+### Frontend Testing Setup
+
+- **Vitest** is configured in `vitest.config.mts` with the `jsdom` environment, the `@` alias to `src`, and `src/test/setup.ts` as the setup file. TypeScript/TSX files are transformed using the project's `jsx: react-jsx` setting.
+- **`src/test/setup.ts`** registers `@testing-library/jest-dom` matchers, cleans up the DOM after each test, and stubs browser APIs that jsdom does not implement (`matchMedia`, `IntersectionObserver`, and `ResizeObserver`).
+- **Tests** live in co-located `__tests__` folders under `src/` and use React Testing Library and `@testing-library/user-event`. They cover:
+  - Authentication: login and registration rendering, email/password validation, show/hide password, Forgot Password link, mode switching, loading/error states, Google OAuth interaction and callback errors, and `getDashboardPath()` role routing.
+  - Password recovery: forgot-password validation, trimmed email submission, redirect URL, loading/success/error states; reset-password missing/invalid token states, password validation, visibility toggles, loading/success states, and error mapping.
+  - Dashboards: session loading, unauthenticated redirects, customer dashboard rendering and sign-out, admin and sub-page role guards, admin analytics KPI/chart rendering, loading/error/retry/authorization/empty states, and independent currency revenue selection.
+  - Accessibility: accessible labels, roles, pressed/invalid/described-by attributes, alerts, status regions, and link destinations for tested auth screens.
+- **Isolation and deterministic data:** Vitest sets `NEXT_PUBLIC_API_URL` to the placeholder `http://api.pizzahub.test` for tests. Tests mock `@/lib/auth-client`, mock or stub Next.js navigation, and stub `fetch`; they never contact MongoDB, Better Auth, Google, Stripe, Resend, or the companion backend. Fixtures are deterministic, and admin revenue tests freeze `Date` to a fixed month.
+- **Quality:** test files avoid `any` and trivial snapshots, assert user-visible behavior and accessible semantics rather than internal implementation details, and do not change application business logic to make tests pass.
+- Because `tsconfig.json` includes all TypeScript files, `npm run build` type-checks the test files and `vitest.config.mts`; `npm run lint` lints them as well.
 
 Testing notes:
 
-- The frontend `package.json` currently has **no automated test script or test framework** configured. Build and lint are the available automated checks in this repository.
 - The companion backend includes Node.js test files run with its built-in test runner:
 
   ```bash
@@ -647,6 +662,7 @@ Testing notes:
   npm test
   ```
 
+- Automated frontend tests focus on authentication, password recovery, dashboard access guards, and admin analytics. Vendor/customer order workflows, admin menu/user/transaction actions, public menu browsing, real email delivery, and Stripe checkout/webhooks remain manual or end-to-end verification gaps.
 - Manual verification should cover: registration/login/logout, Google sign-in and role redirect, forgot/reset password email delivery, public menu filters, customer order placement and cancellation, vendor menu CRUD and order actions, admin analytics/approval/user/transaction pages, and Stripe checkout/webhook upgrades where configured.
 
 ## Deploying to Vercel
@@ -734,6 +750,8 @@ pizzahub-client/
 │   │   ├── MotionProvider.tsx           # Global Motion config honoring reduced motion
 │   │   └── Reveal.tsx                   # Shared scroll-reveal wrapper
 │   ├── instrumentation.ts               # Optional custom DNS for Node runtime
+│   ├── test/
+│   │   └── setup.ts                     # Vitest jest-dom setup and browser API stubs
 │   └── lib/
 │       ├── api-config.ts                # Centralized NEXT_PUBLIC_API_URL configuration
 │       ├── auth.ts                      # Better Auth server configuration
@@ -748,7 +766,10 @@ pizzahub-client/
 ├── package.json
 ├── package-lock.json
 ├── tsconfig.json
+├── vitest.config.mts                    # Vitest jsdom test configuration and path alias
 └── README.md
 ```
+
+Automated tests are co-located in `__tests__` directories under `src/app/` and `src/lib/`.
 
 The companion Express API lives outside this repository at `../pizzahub-server`.
