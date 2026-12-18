@@ -16,19 +16,21 @@ import { API_URL } from "@/lib/api-config";
 
 type AuthMode = "login" | "register";
 
+type VerifiedBackendUser = {
+  id: string;
+  email: string;
+  role: string;
+};
+
 type ApiResponse = {
   success: boolean;
-  message: string;
+  message?: string;
   data?: {
-    user?: {
-      id: string;
-      email: string;
-      role: string;
-    };
+    user?: Partial<VerifiedBackendUser>;
   };
 };
 
-async function verifyBackendSession() {
+async function verifyBackendSession(): Promise<VerifiedBackendUser> {
   // Retrieve JWT for the Express backend.
   const tokenResponse = await authClient.token();
 
@@ -47,13 +49,37 @@ async function verifyBackendSession() {
     },
   });
 
-  const result = (await response.json()) as ApiResponse;
+  let result: ApiResponse | null = null;
 
-  if (!response.ok || !result.success) {
-    throw new Error(result.message || "Backend authentication failed.");
+  try {
+    result = (await response.json()) as ApiResponse;
+  } catch {
+    result = null;
   }
 
-  return result.data?.user?.role;
+  if (!response.ok || !result?.success) {
+    throw new Error(result?.message || "Backend authentication failed.");
+  }
+
+  const user = result.data?.user;
+
+  if (
+    !user ||
+    typeof user.id !== "string" ||
+    typeof user.email !== "string" ||
+    typeof user.role !== "string" ||
+    !user.id ||
+    !user.email ||
+    !user.role
+  ) {
+    throw new Error("Backend authentication response was incomplete.");
+  }
+
+  return {
+    id: user.id,
+    email: user.email,
+    role: user.role,
+  };
 }
 
 function LoginPageContent() {
@@ -63,6 +89,17 @@ function LoginPageContent() {
   const oauthError = searchParams.get("error");
   const oauthErrorDescription = searchParams.get("error_description");
   const oauthHandled = useRef(false);
+  const sessionRefreshRequested = useRef(false);
+  const redirecting = useRef(false);
+
+  // Subscribe to Better Auth's shared session store so it stays mounted
+  // and can be refreshed before protected dashboard navigation.
+  const {
+    data: clientSession,
+    isPending: sessionPending,
+    isRefetching: sessionRefetching,
+    refetch: refetchSession,
+  } = authClient.useSession();
 
   const [mode, setMode] = useState<AuthMode>("login");
   const [name, setName] = useState("");
@@ -74,6 +111,53 @@ function LoginPageContent() {
   const [googleLoading, setGoogleLoading] = useState(
     oauthProvider === "google" && !oauthError
   );
+  const [pendingRedirect, setPendingRedirect] =
+    useState<VerifiedBackendUser | null>(null);
+
+  // Wait for a confirmed Better Auth session that matches the backend
+  // verified account before navigating to a protected dashboard. This
+  // prevents stale unauthenticated session snapshots from bouncing the
+  // user back to /login on the first attempt.
+  useEffect(() => {
+    if (!pendingRedirect || redirecting.current) return;
+
+    if (sessionPending || sessionRefetching) return;
+
+    const sessionUser = clientSession?.user ?? null;
+    const matchesVerifiedAccount =
+      sessionUser !== null &&
+      (sessionUser.id === pendingRedirect.id ||
+        (typeof sessionUser.email === "string" &&
+          sessionUser.email.toLowerCase() ===
+            pendingRedirect.email.toLowerCase()));
+
+    if (matchesVerifiedAccount) {
+      redirecting.current = true;
+      router.replace(getDashboardPath(pendingRedirect.role));
+      return;
+    }
+
+    if (!sessionRefreshRequested.current) {
+      sessionRefreshRequested.current = true;
+      void refetchSession();
+      return;
+    }
+
+    // A fresh session check still does not match the verified account.
+    sessionRefreshRequested.current = false;
+    redirecting.current = false;
+    setPendingRedirect(null);
+    setError("Your session could not be confirmed. Please sign in again.");
+    setLoading(false);
+    setGoogleLoading(false);
+  }, [
+    pendingRedirect,
+    sessionPending,
+    sessionRefetching,
+    clientSession,
+    refetchSession,
+    router,
+  ]);
 
   useEffect(() => {
     if (oauthProvider !== "google" || oauthHandled.current) {
@@ -97,8 +181,11 @@ function LoginPageContent() {
       setGoogleLoading(true);
 
       try {
-        const role = await verifyBackendSession();
-        router.replace(getDashboardPath(role));
+        const verifiedUser = await verifyBackendSession();
+
+        sessionRefreshRequested.current = false;
+        redirecting.current = false;
+        setPendingRedirect(verifiedUser);
       } catch (error: unknown) {
         setError(
           error instanceof Error
@@ -110,10 +197,12 @@ function LoginPageContent() {
     };
 
     completeGoogleSignIn();
-  }, [oauthProvider, oauthError, oauthErrorDescription, router]);
+  }, [oauthProvider, oauthError, oauthErrorDescription]);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+
+    if (loading || googleLoading) return;
 
     setError("");
     setLoading(true);
@@ -136,17 +225,19 @@ function LoginPageContent() {
         throw new Error(authResponse.error.message);
       }
 
-      const role = await verifyBackendSession();
+      const verifiedUser = await verifyBackendSession();
 
-      // Authentication successful. Navigate to dashboard.
-      router.push(getDashboardPath(role));
+      // The redirect effect waits for Better Auth's client session store
+      // to confirm this account before navigating.
+      sessionRefreshRequested.current = false;
+      redirecting.current = false;
+      setPendingRedirect(verifiedUser);
     } catch (error: unknown) {
       setError(
         error instanceof Error
           ? error.message
           : "Something went wrong. Please try again."
       );
-    } finally {
       setLoading(false);
     }
   };

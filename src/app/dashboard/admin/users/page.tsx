@@ -672,6 +672,13 @@ export default function AdminUsersPage() {
 
           <div className="flex flex-wrap items-center gap-4">
             <Link
+              href="/dashboard/admin"
+              className="text-sm text-stone-300 transition hover:text-orange-400"
+            >
+              Overview
+            </Link>
+
+            <Link
               href="/dashboard/admin/menu"
               className="text-sm text-stone-300 transition hover:text-orange-400"
             >

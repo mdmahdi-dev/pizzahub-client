@@ -6,7 +6,7 @@ export function getDashboardPath(role?: string | null) {
   }
 
   if (normalizedRole === "admin") {
-    return "/dashboard/admin/menu";
+    return "/dashboard/admin";
   }
 
   return "/dashboard";

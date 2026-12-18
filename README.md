@@ -45,7 +45,7 @@ The frontend is a fully client-rendered application experience on top of Next.js
 - **Vendor dashboard** for adding pizzas, managing the vendor's menu, and handling incoming orders.
 - **Free and Premium vendor plans** with server-enforced active menu item limits.
 - **Stripe-hosted Premium checkout** and webhook-confirmed subscription status.
-- **Admin dashboard** for menu approval, user search/detail/blocking, and subscription transaction reporting.
+- **Admin dashboard** for analytics overview, menu approval, user search/detail/blocking, and subscription transaction reporting.
 - **Dark PizzaHub UI** with orange accents, responsive layouts, loading skeletons, empty states, and accessible form controls.
 
 ### Architecture at a Glance
@@ -201,8 +201,9 @@ After a successful login or registration, the page:
 
 1. Calls `authClient.token()` to obtain a JWT.
 2. Sends `GET /api/auth/me` to the backend with `Authorization: Bearer <token>`.
-3. Uses the verified backend user role to navigate to the role's dashboard.
-4. Preserves the existing backend verification and error handling for blocked or invalid accounts.
+3. Waits for Better Auth's client session store (`authClient.useSession()`) to confirm the authenticated session for the verified account, refetching once if needed, before any protected navigation.
+4. Uses the verified backend user role to navigate to the role's dashboard.
+5. Preserves the existing backend verification and error handling for blocked or invalid accounts.
 
 ### Google Sign-In Status
 
@@ -216,7 +217,7 @@ Google sign-in behavior:
 - The provider is configured in `src/lib/auth.ts` from the `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` environment variables only.
 - New Google users are created in the MongoDB `users` collection with the default `customer` role. Role and other privileged fields remain `input: false`, so public users cannot choose their own role.
 - Google account linking is configured with `accountLinking: { enabled: true, disableImplicitLinking: true }`. Implicit linking is disabled, so an OAuth sign-in is never automatically linked to an existing user document by matching email; linking is only possible through an explicit authenticated linking flow. Already-linked Customer, Vendor, and Admin accounts continue to sign in with Google and keep their existing role, while new Google-only users are registered normally as `customer` accounts.
-- After Google returns to `/login?oauth=google`, the page retrieves the Better Auth JWT with `authClient.token()`, verifies it through the Express `GET /api/auth/me` endpoint, and redirects using the verified backend role.
+- After Google returns to `/login?oauth=google`, the page retrieves the Better Auth JWT with `authClient.token()`, verifies it through the Express `GET /api/auth/me` endpoint, waits for the client session store to confirm the session, and redirects using the verified backend role.
 - Loading states are shown while connecting to Google and verifying the session. Cancelled or failed OAuth attempts are redirected to an error callback URL and shown as an inline alert on `/login`.
 - Existing email/password registration, login, password visibility, and password recovery flows are unchanged.
 
@@ -239,7 +240,7 @@ The helper `getDashboardPath()` in `src/lib/dashboard-route.ts` maps roles to da
 | --- | --- |
 | `customer` | `/dashboard` |
 | `vendor` | `/dashboard/vendor` |
-| `admin` | `/dashboard/admin/menu` |
+| `admin` | `/dashboard/admin` |
 | Any other/missing role | `/dashboard` |
 
 `AccountNavLink` (`src/components/AccountNavLink.tsx`) checks `authClient.useSession()` and renders either **Sign in** (`/login`) or **Dashboard** for the signed-in user's role. Protected dashboard pages also guard access on the client: unauthenticated users are sent to `/login`, and users with the wrong role are sent to `/dashboard`. The backend independently enforces roles and account block status on every protected API request.
@@ -309,7 +310,7 @@ On `/reset-password`:
 | --- | --- | --- | --- |
 | Customer | `/dashboard` | `/dashboard/orders`, `/dashboard/orders/[id]` | Browse menu, place orders, view order history and details, cancel pending orders |
 | Vendor | `/dashboard/vendor` | `/dashboard/vendor/menu`, `/dashboard/vendor/orders`, `/dashboard/vendor/subscription` | Add and manage pizzas, accept/reject orders, manage Premium subscription |
-| Admin | `/dashboard/admin/menu` | `/dashboard/admin/users`, `/dashboard/admin/transactions` | Approve/reject menu items, search and block users, view transactions |
+| Admin | `/dashboard/admin` | `/dashboard/admin/menu`, `/dashboard/admin/users`, `/dashboard/admin/transactions` | View platform analytics, approve/reject menu items, search and block users, view transactions |
 
 All dashboard pages include a sign-out action that calls `authClient.signOut()` and redirects to `/login`. Every protected page re-checks the authenticated session role client-side, and every protected API route requires a valid JWT with the required role.
 
@@ -442,6 +443,16 @@ The subscription page also:
 
 ## Admin Functionality
 
+### Analytics Overview (`/dashboard/admin`)
+
+- Loads platform-wide aggregates from `GET /api/admin/analytics` with a Bearer JWT from `authClient.token()`.
+- KPI cards show total users, customers, vendors, total menu items, total orders, and paid subscription transactions. Counts only — no user names, emails, vendor details, or Stripe identifiers.
+- **Monthly subscription revenue** chart renders the current UTC month plus the previous five months. Missing months are shown as zero.
+- A **currency selector** lists only currencies present in the analytics response. Each currency is formatted independently from Stripe smallest-unit amounts (2-decimal, 0-decimal, and 3-decimal currencies are handled), so amounts in different currencies are never combined into one total.
+- **Orders by status** and **menu items by approval status** charts use accessible inline SVG bars with text labels, percentages in tooltips, and screen-reader summaries.
+- Includes loading skeletons, error/retry, empty chart states, and `401`/`403` authorization handling.
+- The admin landing route is `/dashboard/admin`; the shared admin header links to Overview, Menu approvals, Users, and Transactions on every admin page.
+
 ### Menu Approvals (`/dashboard/admin/menu`)
 
 - Status filters: **Pending** (default), **Approved**, **Rejected**, and **All**.
@@ -538,6 +549,7 @@ There is currently no in-app Stripe billing portal or cancel-subscription button
 | `/dashboard/vendor/menu` | Vendor | Vendor's own menu items with edit, delete, and activate/deactivate |
 | `/dashboard/vendor/orders` | Vendor | Incoming vendor orders with filters and accept/reject actions |
 | `/dashboard/vendor/subscription` | Vendor | Subscription status and Stripe Premium upgrade |
+| `/dashboard/admin` | Admin | Analytics overview with KPIs and charts |
 | `/dashboard/admin/menu` | Admin | Menu submission approval/rejection |
 | `/dashboard/admin/users` | Admin | User search, role filter, details, block/unblock |
 | `/dashboard/admin/transactions` | Admin | Vendor subscription transaction reporting |
@@ -581,6 +593,7 @@ The frontend connects to the Express API using the centralized `src/lib/api-conf
 | `PATCH` | `/api/vendor/orders/:id/reject` | Vendor JWT | Reject an own pending order with optional `rejectionReason` |
 | `GET` | `/api/vendor/subscription` | Vendor JWT | Effective plan and subscription snapshot |
 | `POST` | `/api/vendor/subscription/checkout` | Vendor JWT | Create Stripe Checkout Session and return hosted URL |
+| `GET` | `/api/admin/analytics` | Admin JWT | Aggregate platform counts and six-month subscription revenue |
 | `GET` | `/api/admin/menu` | Admin JWT | Menu submissions; supports `status` filter |
 | `PATCH` | `/api/admin/menu/:id/approve` | Admin JWT | Approve a menu item |
 | `PATCH` | `/api/admin/menu/:id/reject` | Admin JWT | Reject a menu item |
@@ -611,7 +624,7 @@ Testing notes:
   npm test
   ```
 
-- Manual verification should cover: registration/login/logout, Google sign-in and role redirect, forgot/reset password email delivery, public menu filters, customer order placement and cancellation, vendor menu CRUD and order actions, admin approval/user/transaction pages, and Stripe checkout/webhook upgrades where configured.
+- Manual verification should cover: registration/login/logout, Google sign-in and role redirect, forgot/reset password email delivery, public menu filters, customer order placement and cancellation, vendor menu CRUD and order actions, admin analytics/approval/user/transaction pages, and Stripe checkout/webhook upgrades where configured.
 
 ## Deploying to Vercel
 
@@ -672,6 +685,7 @@ pizzahub-client/
 │   │   │   │   └── subscription/
 │   │   │   │       └── page.tsx         # Subscription status + Stripe upgrade
 │   │   │   └── admin/
+│   │   │       ├── page.tsx             # Analytics overview (KPIs + charts)
 │   │   │       ├── menu/
 │   │   │       │   └── page.tsx         # Menu approval queue
 │   │   │       ├── users/

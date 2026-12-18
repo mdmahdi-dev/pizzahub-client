@@ -295,6 +295,13 @@ export default function AdminMenuPage() {
 
           <div className="flex flex-wrap items-center gap-4">
             <Link
+              href="/dashboard/admin"
+              className="text-sm text-stone-300 transition hover:text-orange-400"
+            >
+              Overview
+            </Link>
+
+            <Link
               href="/dashboard/admin/menu"
               aria-current="page"
               className="text-sm font-semibold text-orange-400"
