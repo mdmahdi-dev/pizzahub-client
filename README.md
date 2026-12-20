@@ -698,6 +698,12 @@ The frontend is a standard Next.js app and can be deployed to Vercel. The Expres
 
 Reminder: only `NEXT_PUBLIC_API_URL` is intended for the browser bundle. Keep all other variables server-side and never commit environment files.
 
+## Live Demo & Repositories
+
+- **Live Website:** https://pizzahub-client-eight.vercel.app/
+- **Client Repository:** https://github.com/mdmahdi-dev/pizzahub-client
+- **Server Repository:** https://github.com/mdmahdi-dev/pizzahub-server
+
 ## Project Folder Structure
 
 ```text
