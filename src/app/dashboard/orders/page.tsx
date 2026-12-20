@@ -278,7 +278,11 @@ export default function OrderHistoryPage() {
             {orders.length} {orders.length === 1 ? "order" : "orders"}{" "}
             found
           </motion.p>
-        ) : loading ? (
+        ) : null}
+        </AnimatePresence>
+
+        <AnimatePresence mode="wait" initial={false}>
+        {loading ? (
           /* Loading */
           <motion.div
             key="loading"
