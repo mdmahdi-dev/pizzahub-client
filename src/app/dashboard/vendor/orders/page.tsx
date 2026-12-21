@@ -539,9 +539,10 @@ export default function VendorOrdersPage() {
           </div>
         )}
 
+        {/* Order count — its own block so the count and the order cards
+            below can render together when orders exist. */}
         <AnimatePresence mode="wait" initial={false}>
-        {/* Order count */}
-        {!loading && !error && orders.length > 0 ? (
+        {!loading && !error && orders.length > 0 && (
           <motion.p
             key={`count-${orders.length}-${filter}`}
             role="status"
@@ -554,7 +555,11 @@ export default function VendorOrdersPage() {
             {orders.length} {orders.length === 1 ? "order" : "orders"}{" "}
             found
           </motion.p>
-        ) : loading ? (
+        )}
+        </AnimatePresence>
+
+        <AnimatePresence mode="wait" initial={false}>
+        {loading ? (
           /* Loading */
           <motion.div
             key="loading"
