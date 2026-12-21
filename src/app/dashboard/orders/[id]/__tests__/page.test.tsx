@@ -138,6 +138,10 @@ function getStatusPanel(): HTMLElement {
   return panel as HTMLElement;
 }
 
+function getTimeline(): HTMLElement {
+  return screen.getByRole("list", { name: "Order status timeline" });
+}
+
 beforeEach(() => {
   navigation.params = { id: ORDER_ID };
   setSession(null);
@@ -351,12 +355,10 @@ describe("OrderDetailsPage", () => {
           name: "Margherita",
         })
       ).toBeInTheDocument();
-      expect(screen.getAllByText(label)).toHaveLength(3);
+      expect(screen.getAllByText(label)).toHaveLength(2);
 
       const statusPanel = getStatusPanel();
-      expect(
-        within(statusPanel).getAllByText(timestampField)
-      ).toHaveLength(2);
+      expect(within(statusPanel).getByText(timestampField)).toBeInTheDocument();
       expect(
         within(statusPanel).getByText(formatDateTime(timestampValue))
       ).toBeInTheDocument();
@@ -393,10 +395,10 @@ describe("OrderDetailsPage", () => {
     expect(
       await screen.findByRole("heading", { level: 1, name: "Margherita" })
     ).toBeInTheDocument();
-    expect(screen.getAllByText("Rejected")).toHaveLength(3);
+    expect(screen.getAllByText("Rejected")).toHaveLength(2);
 
     const statusPanel = getStatusPanel();
-    expect(within(statusPanel).getAllByText("Rejected")).toHaveLength(2);
+    expect(within(statusPanel).getByText("Rejected")).toBeInTheDocument();
     expect(
       within(statusPanel).getByText(formatDateTime(rejectedAt))
     ).toBeInTheDocument();
@@ -409,6 +411,162 @@ describe("OrderDetailsPage", () => {
     expect(
       within(statusPanel).queryByRole("button", { name: "Cancel order" })
     ).not.toBeInTheDocument();
+  });
+
+  it("renders a progress timeline for a pending order with completed, current, and upcoming stages", async () => {
+    setSession(CUSTOMER);
+    apiFetch((url) => {
+      if (url === ORDER_URL) {
+        return jsonResponse({ success: true, data: PENDING_ORDER });
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    });
+
+    render(<OrderDetailsPage />);
+    await screen.findByRole("heading", { level: 1, name: "Margherita" });
+
+    const timeline = getTimeline();
+    const stages = within(timeline).getAllByRole("listitem");
+
+    expect(stages).toHaveLength(3);
+
+    expect(stages[0]).toHaveAttribute("data-state", "completed");
+    expect(within(timeline).getByText("Order Placed")).toBeInTheDocument();
+    expect(
+      within(timeline).getByText(formatDateTime(PENDING_ORDER.createdAt))
+    ).toBeInTheDocument();
+
+    expect(stages[1]).toHaveAttribute("data-state", "current");
+    expect(stages[1]).toHaveAttribute("aria-current", "step");
+    expect(within(timeline).getByText("Awaiting Vendor")).toBeInTheDocument();
+    expect(within(timeline).getByText("In progress")).toBeInTheDocument();
+
+    expect(stages[2]).toHaveAttribute("data-state", "upcoming");
+    expect(within(timeline).getByText("Order Completed")).toBeInTheDocument();
+    expect(
+      within(timeline).getByText("Not reached yet")
+    ).toBeInTheDocument();
+  });
+
+  it("marks placement and vendor acceptance as completed timeline stages for an accepted order", async () => {
+    const acceptedAt = "2026-06-11T10:00:00.000Z";
+    setSession(CUSTOMER);
+    apiFetch((url) => {
+      if (url === ORDER_URL) {
+        return jsonResponse({
+          success: true,
+          data: { ...PENDING_ORDER, status: "accepted", acceptedAt },
+        });
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    });
+
+    render(<OrderDetailsPage />);
+    await screen.findByRole("heading", { level: 1, name: "Margherita" });
+
+    const timeline = getTimeline();
+    const stages = within(timeline).getAllByRole("listitem");
+
+    expect(stages).toHaveLength(3);
+    expect(stages[0]).toHaveAttribute("data-state", "completed");
+    expect(stages[1]).toHaveAttribute("data-state", "completed");
+    expect(within(timeline).getByText("Order Accepted")).toBeInTheDocument();
+    expect(
+      within(timeline).getByText(formatDateTime(acceptedAt))
+    ).toBeInTheDocument();
+
+    expect(stages[2]).toHaveAttribute("data-state", "upcoming");
+    expect(
+      within(timeline).getByText("Not reached yet")
+    ).toBeInTheDocument();
+    expect(
+      within(timeline).queryByText("Order Rejected")
+    ).not.toBeInTheDocument();
+    expect(
+      within(timeline).queryByText("Order Cancelled")
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows rejection as the terminal timeline outcome without a successful completion", async () => {
+    const rejectedAt = "2026-06-11T10:00:00.000Z";
+    setSession(CUSTOMER);
+    apiFetch((url) => {
+      if (url === ORDER_URL) {
+        return jsonResponse({
+          success: true,
+          data: {
+            ...PENDING_ORDER,
+            status: "rejected",
+            rejectionReason: "Out of stock today.",
+            rejectedAt,
+          },
+        });
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    });
+
+    render(<OrderDetailsPage />);
+    await screen.findByRole("heading", { level: 1, name: "Margherita" });
+
+    const timeline = getTimeline();
+    const stages = within(timeline).getAllByRole("listitem");
+
+    expect(stages).toHaveLength(3);
+    expect(stages[0]).toHaveAttribute("data-state", "completed");
+    expect(within(timeline).getByText("Order Placed")).toBeInTheDocument();
+
+    expect(stages[1]).toHaveAttribute("data-state", "rejected");
+    expect(within(timeline).getByText("Order Rejected")).toBeInTheDocument();
+    expect(
+      within(timeline).getByText(formatDateTime(rejectedAt))
+    ).toBeInTheDocument();
+
+    expect(stages[2]).toHaveAttribute("data-state", "upcoming");
+    expect(within(timeline).getByText("Order Completed")).toBeInTheDocument();
+    expect(
+      within(timeline).getByText("This order ended before reaching this step")
+    ).toBeInTheDocument();
+    expect(
+      within(timeline).getByText("Not reached yet")
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Order Accepted")).not.toBeInTheDocument();
+    expect(screen.queryByText("Order Cancelled")).not.toBeInTheDocument();
+  });
+
+  it("shows cancellation as the terminal timeline outcome without a successful completion", async () => {
+    const cancelledAt = "2026-06-12T10:00:00.000Z";
+    setSession(CUSTOMER);
+    apiFetch((url) => {
+      if (url === ORDER_URL) {
+        return jsonResponse({
+          success: true,
+          data: { ...PENDING_ORDER, status: "cancelled", cancelledAt },
+        });
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    });
+
+    render(<OrderDetailsPage />);
+    await screen.findByRole("heading", { level: 1, name: "Margherita" });
+
+    const timeline = getTimeline();
+    const stages = within(timeline).getAllByRole("listitem");
+
+    expect(stages).toHaveLength(3);
+    expect(stages[0]).toHaveAttribute("data-state", "completed");
+
+    expect(stages[1]).toHaveAttribute("data-state", "cancelled");
+    expect(within(timeline).getByText("Order Cancelled")).toBeInTheDocument();
+    expect(
+      within(timeline).getByText(formatDateTime(cancelledAt))
+    ).toBeInTheDocument();
+
+    expect(stages[2]).toHaveAttribute("data-state", "upcoming");
+    expect(
+      within(timeline).getByText("This order ended before reaching this step")
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Order Accepted")).not.toBeInTheDocument();
+    expect(screen.queryByText("Order Rejected")).not.toBeInTheDocument();
   });
 
   it("renders fallback values for missing order fields and an unknown status", async () => {
@@ -432,9 +590,9 @@ describe("OrderDetailsPage", () => {
       await screen.findByRole("heading", { level: 1, name: "Plain Cheese" })
     ).toBeInTheDocument();
     expect(screen.getByText("Order #XYZ999")).toBeInTheDocument();
-    expect(screen.getAllByText("Status unavailable")).toHaveLength(2);
+    expect(screen.getAllByText("Status unavailable")).toHaveLength(3);
     expect(screen.getAllByText("PizzaHub vendor")).toHaveLength(2);
-    expect(screen.getAllByText("Not available")).toHaveLength(3);
+    expect(screen.getAllByText("Not available")).toHaveLength(4);
     expect(screen.getAllByText(formatPrice(0))).toHaveLength(2);
     expect(screen.queryByText("Message")).not.toBeInTheDocument();
     expect(
@@ -604,10 +762,10 @@ describe("OrderDetailsPage", () => {
 
     const success = await screen.findByRole("status");
     expect(success).toHaveTextContent("Order cancelled successfully.");
-    expect(screen.getAllByText("Cancelled")).toHaveLength(3);
+    expect(screen.getAllByText("Cancelled")).toHaveLength(2);
 
     const statusPanel = getStatusPanel();
-    expect(within(statusPanel).getAllByText("Cancelled")).toHaveLength(2);
+    expect(within(statusPanel).getByText("Cancelled")).toBeInTheDocument();
     expect(
       within(statusPanel).getByText(formatDateTime(cancelledAt))
     ).toBeInTheDocument();
@@ -655,7 +813,7 @@ describe("OrderDetailsPage", () => {
     ).toHaveTextContent("Order cancelled successfully.");
     await waitFor(() => expect(getCalls).toBe(2));
     await waitFor(() =>
-      expect(screen.getAllByText("Cancelled")).toHaveLength(3)
+      expect(screen.getAllByText("Cancelled")).toHaveLength(2)
     );
     expect(fetchMock).toHaveBeenCalledTimes(3);
     expect(

@@ -107,6 +107,142 @@ function formatDateTime(value?: string) {
   });
 }
 
+type TimelineStepState =
+  | "completed"
+  | "current"
+  | "upcoming"
+  | "rejected"
+  | "cancelled"
+  | "unknown";
+
+type TimelineStep = {
+  key: string;
+  title: string;
+  subtitle: string;
+  state: TimelineStepState;
+  time: string;
+};
+
+const TIMELINE_NODE_STYLES: Record<TimelineStepState, string> = {
+  completed: "border-green-400 bg-green-500 text-[#15110e]",
+  current: "border-amber-400 bg-amber-400/15",
+  upcoming: "border-dashed border-stone-600 bg-transparent",
+  rejected: "border-red-400 bg-red-500 text-white",
+  cancelled: "border-stone-500 bg-white/10 text-stone-300",
+  unknown: "border-stone-500 bg-white/5 text-stone-400",
+};
+
+const TIMELINE_LINE_STYLES: Record<TimelineStepState, string> = {
+  completed: "bg-green-400/50",
+  current: "bg-amber-400/40",
+  upcoming: "bg-white/10",
+  rejected: "bg-red-400/40",
+  cancelled: "bg-white/15",
+  unknown: "bg-white/10",
+};
+
+const TIMELINE_TITLE_STYLES: Record<TimelineStepState, string> = {
+  completed: "text-stone-100",
+  current: "text-amber-300",
+  upcoming: "text-stone-600",
+  rejected: "text-red-300",
+  cancelled: "text-stone-300",
+  unknown: "text-stone-400",
+};
+
+const TIMELINE_META_STYLES: Record<TimelineStepState, string> = {
+  completed: "text-stone-400",
+  current: "font-semibold text-amber-400",
+  upcoming: "text-stone-600",
+  rejected: "text-red-300/90",
+  cancelled: "text-stone-400",
+  unknown: "text-stone-500",
+};
+
+const TIMELINE_NODE_GLYPHS: Partial<Record<TimelineStepState, string>> = {
+  completed: "✓",
+  rejected: "✕",
+  cancelled: "✕",
+  unknown: "?",
+};
+
+/**
+ * Builds the visual progression of an order: "Order Placed" is always the
+ * first stage, the actual status transition is the middle stage, and the
+ * final completion stage is only ever marked as reached when the data says
+ * so (rejected/cancelled orders end at their real terminal outcome).
+ */
+function buildTimelineSteps(
+  order: CustomerOrder,
+  status: string
+): TimelineStep[] {
+  const steps: TimelineStep[] = [
+    {
+      key: "placed",
+      title: "Order Placed",
+      subtitle: "We received your order",
+      state: "completed",
+      time: formatDateTime(order.createdAt),
+    },
+  ];
+
+  if (status === "pending") {
+    steps.push({
+      key: "awaiting",
+      title: "Awaiting Vendor",
+      subtitle: "The vendor is reviewing your order",
+      state: "current",
+      time: "In progress",
+    });
+  } else if (status === "accepted") {
+    steps.push({
+      key: "accepted",
+      title: "Order Accepted",
+      subtitle: "The vendor accepted your order",
+      state: "completed",
+      time: formatDateTime(order.acceptedAt),
+    });
+  } else if (status === "rejected") {
+    steps.push({
+      key: "rejected",
+      title: "Order Rejected",
+      subtitle: "The vendor declined this order",
+      state: "rejected",
+      time: formatDateTime(order.rejectedAt),
+    });
+  } else if (status === "cancelled") {
+    steps.push({
+      key: "cancelled",
+      title: "Order Cancelled",
+      subtitle: "You cancelled this order",
+      state: "cancelled",
+      time: formatDateTime(order.cancelledAt),
+    });
+  } else {
+    steps.push({
+      key: "unknown",
+      title: "Status unavailable",
+      subtitle: "The latest status could not be determined",
+      state: "unknown",
+      time: formatDateTime(order.updatedAt),
+    });
+  }
+
+  const isTerminal = status === "rejected" || status === "cancelled";
+
+  steps.push({
+    key: "completion",
+    title: "Order Completed",
+    subtitle: isTerminal
+      ? "This order ended before reaching this step"
+      : "Marked complete when the order is fulfilled",
+    state: "upcoming",
+    time: "Not reached yet",
+  });
+
+  return steps;
+}
+
 export default function OrderDetailsPage() {
   const router = useRouter();
   const params = useParams<{ id: string }>();
@@ -283,6 +419,7 @@ export default function OrderDetailsPage() {
   const statusLabel =
     STATUS_LABELS[status] || STATUS_LABELS.unknown;
   const isPendingOrder = status === "pending";
+  const timelineSteps = order ? buildTimelineSteps(order, status) : [];
 
   return (
     <main className="min-h-screen bg-[#15110e] text-white">
@@ -566,41 +703,59 @@ export default function OrderDetailsPage() {
                     {statusLabel}
                   </span>
 
-                  <dl className="mt-5 space-y-3 border-t border-white/10 pt-4 text-xs">
-                    <div className="flex items-center justify-between gap-3">
-                      <dt className="text-stone-500">Placed</dt>
-                      <dd className="text-right text-stone-300">
-                        {formatDateTime(order.createdAt)}
-                      </dd>
-                    </div>
+                  <ol
+                    aria-label="Order status timeline"
+                    className="mt-5 border-t border-white/10 pt-4"
+                  >
+                    {timelineSteps.map((step, index) => (
+                      <li
+                        key={step.key}
+                        data-state={step.state}
+                        aria-current={
+                          step.state === "current" ? "step" : undefined
+                        }
+                        className="relative flex items-start gap-3 pb-5 last:pb-0"
+                      >
+                        {index < timelineSteps.length - 1 && (
+                          <span
+                            aria-hidden="true"
+                            className={`absolute left-[9.5px] top-5 h-[calc(100%-1.25rem)] w-px ${TIMELINE_LINE_STYLES[step.state]}`}
+                          />
+                        )}
 
-                    {order.acceptedAt && (
-                      <div className="flex items-center justify-between gap-3">
-                        <dt className="text-stone-500">Accepted</dt>
-                        <dd className="text-right text-stone-300">
-                          {formatDateTime(order.acceptedAt)}
-                        </dd>
-                      </div>
-                    )}
+                        <span
+                          aria-hidden="true"
+                          className={`relative z-10 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 text-[10px] font-black leading-none ${TIMELINE_NODE_STYLES[step.state]}`}
+                        >
+                          {step.state === "current" ? (
+                            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-amber-400" />
+                          ) : (
+                            TIMELINE_NODE_GLYPHS[step.state]
+                          )}
+                        </span>
 
-                    {order.rejectedAt && (
-                      <div className="flex items-center justify-between gap-3">
-                        <dt className="text-stone-500">Rejected</dt>
-                        <dd className="text-right text-stone-300">
-                          {formatDateTime(order.rejectedAt)}
-                        </dd>
-                      </div>
-                    )}
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                            <p
+                              className={`text-sm font-semibold ${TIMELINE_TITLE_STYLES[step.state]}`}
+                            >
+                              {step.title}
+                            </p>
 
-                    {order.cancelledAt && (
-                      <div className="flex items-center justify-between gap-3">
-                        <dt className="text-stone-500">Cancelled</dt>
-                        <dd className="text-right text-stone-300">
-                          {formatDateTime(order.cancelledAt)}
-                        </dd>
-                      </div>
-                    )}
-                  </dl>
+                            <p
+                              className={`text-[11px] ${TIMELINE_META_STYLES[step.state]}`}
+                            >
+                              {step.time}
+                            </p>
+                          </div>
+
+                          <p className="mt-0.5 text-xs leading-5 text-stone-500">
+                            {step.subtitle}
+                          </p>
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
 
                   {status === "rejected" && order.rejectionReason && (
                     <div className="mt-5 rounded-xl border border-red-400/20 bg-red-400/10 p-4 text-sm">

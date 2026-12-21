@@ -526,7 +526,7 @@ Subscription updates are applied from Stripe objects only, and paid invoice tran
 
 There is currently no in-app Stripe billing portal or cancel-subscription button. Plan changes/cancellations made in Stripe are reflected in this UI after the next webhook update.
 
-## Application Routes
+## ## Application Routes
 
 ### Public and Auth Routes
 
@@ -548,14 +548,17 @@ There is currently no in-app Stripe billing portal or cancel-subscription button
 | `/dashboard` | Any authenticated user | Account summary; customers also get order/menu shortcuts |
 | `/dashboard/orders` | Customer | Customer order history |
 | `/dashboard/orders/[id]` | Customer | Customer order details and pending-order cancellation |
+| `/dashboard/customer/profile` | Customer | Manage customer profile settings |
 | `/dashboard/vendor` | Vendor | Vendor overview, plan card, and add-pizza form |
 | `/dashboard/vendor/menu` | Vendor | Vendor's own menu items with edit, delete, and activate/deactivate |
 | `/dashboard/vendor/orders` | Vendor | Incoming vendor orders with filters and accept/reject actions |
 | `/dashboard/vendor/subscription` | Vendor | Subscription status and Stripe Premium upgrade |
+| `/dashboard/vendor/profile` | Vendor | Manage vendor profile settings |
 | `/dashboard/admin` | Admin | Analytics overview with KPIs and charts |
 | `/dashboard/admin/menu` | Admin | Menu submission approval/rejection |
 | `/dashboard/admin/users` | Admin | User search, role filter, details, block/unblock |
 | `/dashboard/admin/transactions` | Admin | Vendor subscription transaction reporting |
+| `/dashboard/admin/profile` | Admin | Manage admin profile settings |
 
 Role-specific pages redirect unauthenticated users to `/login` and authenticated users with a different role to `/dashboard`.
 
